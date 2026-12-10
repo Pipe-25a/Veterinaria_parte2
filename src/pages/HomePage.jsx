@@ -1,17 +1,48 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { MainLayout } from '../components/templates/MainLayout'
 import { HomeTemplate } from '../components/templates/HomeTemplate'
 import { HeroSection } from '../components/organisms/HeroSection'
 import { ServiceCard } from '../components/organisms/ServiceCard'
 import { Footer } from '../components/organisms/Footer'
-import servicesData from '../data/services.json'
 import contactData from '../data/contact.json'
+import { getServices } from '../services/catalogService'
+import { getContactItems } from '../data/clinicLocation'
 
 export function HomePage(props) {
-  const services = props.services ?? props.servicios ?? servicesData
-  const contact = props.contact ?? props.contacto ?? contactData
+  const serviceOverride = props.services ?? props.servicios
+  const [apiServices, setApiServices] = useState([])
+  const [servicesLoading, setServicesLoading] = useState(true)
+  const [servicesError, setServicesError] = useState('')
+  const contact = getContactItems(props.contact ?? props.contacto ?? contactData)
   const location = useLocation()
+
+  useEffect(() => {
+    if (serviceOverride) return
+
+    let active = true
+    const loadServices = async () => {
+      const result = await getServices()
+      if (!active) return
+      setServicesError('')
+      if (!result.ok) {
+        setServicesError(result.error)
+        setServicesLoading(false)
+        return
+      }
+      setApiServices(result.services)
+      setServicesLoading(false)
+    }
+
+    loadServices()
+    return () => {
+      active = false
+    }
+  }, [serviceOverride])
+
+  const services = serviceOverride ?? apiServices
+  const catalogLoading = serviceOverride ? false : servicesLoading
+  const catalogError = serviceOverride ? '' : servicesError
 
   useEffect(() => {
     if (location.hash) {
@@ -32,7 +63,16 @@ export function HomePage(props) {
                 title="Clínica Veterinaria"
                 subtitle="Bienvenidos a nuestra clínica San Marcos"
               />
-              <ServiceCard id="servicios" servicios={services} />
+              <ServiceCard
+                id="servicios"
+                servicios={
+                  serviceOverride
+                    ? services
+                    : services.filter((service) => service.featured)
+                }
+                loading={catalogLoading}
+                error={catalogError}
+              />
             </>
           }
         />

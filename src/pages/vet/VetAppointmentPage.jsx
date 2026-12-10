@@ -1,93 +1,120 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { PageHeader } from '../../components/molecules/PageHeader'
 import { Table } from '../../components/atoms/Tables'
 import { Card, Alert } from 'react-bootstrap'
 import { AppointmentRow } from '../../components/molecules/AppointmentRow'
-import { ConfirmModal } from '../../components/molecules/ConfirmModal' // <-- NUEVO IMPORT
-import { getAllAppointments, updateAppointmentStatus } from '../../services/appointmentService'
+import { ConfirmModal } from '../../components/molecules/ConfirmModal'
+import { RescheduleModal } from '../../components/molecules/RescheduleModal'
+import {
+    getAllAppointments,
+    confirmAppointment,
+    rescheduleAppointment,
+    cancelAppointment,
+} from '../../services/appointmentService'
 import { getPetById } from '../../services/petService'
-import { sendToHistory } from '../../services/vetService'
 import { usePageTitle } from '../../hooks/usePageTitle'
-import { useAuth } from '../../context/AuthContext'
+
+const friendlyError = (result) =>
+    result.status === 409
+        ? 'Ese horario ya está ocupado. Elige otro horario.'
+        : result.error
 
 export function VetAppointmentPage(props) {
     usePageTitle('Gestión de Citas')
-    const { user } = useAuth()
 
     const [appointments, setAppointments] = useState([])
+    const [loading, setLoading] = useState(true)
     const [statusFilter, setStatusFilter] = useState('all')
-    const [message, setMessage] = useState({ text: '', type: '' })
+    const [error, setError] = useState('')
+    const [success, setSuccess] = useState('')
 
-    // --- NUEVOS ESTADOS PARA EL MODAL DE CANCELACIÓN ---
     const [showCancelModal, setShowCancelModal] = useState(false)
     const [appToCancel, setAppToCancel] = useState(null)
+    const [showReschedule, setShowReschedule] = useState(false)
+    const [selectedApp, setSelectedApp] = useState(null)
 
-    const loadAppointments = () => {
-        if (props.appointments || props.citas) {
-            setAppointments(props.appointments || props.citas)
-            return
+    const refresh = useCallback(async () => {
+        setLoading(true)
+        const result = await getAllAppointments()
+        if (!result.ok) {
+            setAppointments([])
+            setError(result.error)
+            setLoading(false)
+            return false
         }
-        const raw = getAllAppointments()
-        setAppointments(raw.map((app) => ({ ...app, pet: getPetById(app.petId) })))
-    }
+
+        const petResults = await Promise.all(result.appointments.map(async (app) => {
+            if (!app.petId) return { appointment: app, pet: null }
+            const petResult = await getPetById(app.petId)
+            if (!petResult.ok) {
+                return {
+                    appointment: app,
+                    pet: { name: app.petName || '—' },
+                    error: petResult.error,
+                }
+            }
+            return { appointment: app, pet: petResult.pet }
+        }))
+
+        setAppointments(petResults.map(({ appointment, pet }) => ({ ...appointment, pet })))
+        const petError = petResults.find((item) => item.error)?.error
+        setError(petError || '')
+        setLoading(false)
+        return !petError
+    }, [])
 
     useEffect(() => {
-        loadAppointments()
-    }, [props.appointments, props.citas])
+        refresh()
+    }, [refresh])
 
-    const handleConfirm = (id) => {
-        const r = updateAppointmentStatus(id, 'confirmed')
-        if (!r.ok) return setMessage({ text: r.error, type: 'danger' })
-        setMessage({ text: 'Cita confirmada.', type: 'success' })
-        loadAppointments()
+    const handleConfirm = async (id) => {
+        setError('')
+        setSuccess('')
+        const result = await confirmAppointment(id)
+        if (!result.ok) return setError(friendlyError(result))
+        const reloaded = await refresh()
+        if (reloaded) setSuccess('Cita confirmada.')
     }
 
-    // --- NUEVA LÓGICA DE CANCELACIÓN ---
     const handleCancelClick = (id) => {
         setAppToCancel(id)
         setShowCancelModal(true)
     }
 
-    const confirmCancel = () => {
+    const confirmCancel = async () => {
         if (appToCancel) {
-            const r = updateAppointmentStatus(appToCancel, 'cancelled')
-            if (!r.ok) {
-                setMessage({ text: r.error, type: 'danger' })
+            setError('')
+            setSuccess('')
+            const result = await cancelAppointment(appToCancel)
+            if (!result.ok) {
+                setError(friendlyError(result))
             } else {
-                setMessage({ text: 'Cita cancelada.', type: 'success' })
-                loadAppointments()
+                const reloaded = await refresh()
+                if (reloaded) setSuccess('Cita cancelada.')
             }
         }
         setShowCancelModal(false)
         setAppToCancel(null)
     }
 
-    const handleAttend = (app) => {
-        // Traducimos especie (inglés a español) si viene del flujo del dueño
-        const speciesMap = {
-            dog: 'Perro',
-            cat: 'Gato',
-            rabbit: 'Conejo',
-            bird: 'Ave',
-            turtle: 'Tortuga',
-            others: 'Otro'
-        }
-        const rawSpecies = app.pet?.species ?? ''
-        const speciesEs = speciesMap[rawSpecies.toLowerCase()] || rawSpecies
+    const openReschedule = (appointment) => {
+        setSelectedApp(appointment)
+        setShowReschedule(true)
+    }
 
-        sendToHistory(
-            {
-                pet: app.pet?.name ?? '—',
-                species: speciesEs, // Usamos la traducida
-                duenoName: app.duenoEmail,
-                type: app.type,
-                date: app.date,
-            },
-            user?.name
-        )
-        updateAppointmentStatus(app.id, 'confirmed')
-        setMessage({ text: 'Cita enviada al historial.', type: 'success' })
-        loadAppointments()
+    const handleRescheduleConfirm = async (id, newDate, newTime) => {
+        setError('')
+        setSuccess('')
+        const result = await rescheduleAppointment(id, newDate, newTime)
+        if (!result.ok) {
+            setError(friendlyError(result))
+            return result
+        }
+
+        setShowReschedule(false)
+        const reloaded = await refresh()
+        if (reloaded) setSuccess('Cita reagendada.')
+        return result
     }
 
     const filtered = statusFilter === 'all'
@@ -100,23 +127,30 @@ export function VetAppointmentPage(props) {
                 title={props.title ?? 'Agenda Médica'}
                 subtitle={props.subtitle ?? 'Citas agendadas por los dueños.'}
             />
-            {message.text && <Alert variant={message.type}>{message.text}</Alert>}
+            {error && <Alert variant="danger" role="alert">{error}</Alert>}
+            {success && <Alert variant="success" role="alert">{success}</Alert>}
 
             <Card className="shadow-sm">
                 <Card.Body>
                     <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                         <Card.Title className="h5 m-0">Citas registradas</Card.Title>
-                        <select
-                            className="form-select form-select-sm w-auto"
-                            value={statusFilter}
-                            onChange={(e) => setStatusFilter(e.target.value)}
-                        >
-                            <option value="all">Todos</option>
-                            <option value="pending">Pendiente</option>
-                            <option value="confirmed">Confirmada</option>
-                            <option value="rescheduled">Reagendada</option>
-                            <option value="cancelled">Cancelada</option>
-                        </select>
+                        <div>
+                            <label htmlFor="appointment-status-filter" className="visually-hidden">
+                                Filtrar citas por estado
+                            </label>
+                            <select
+                                id="appointment-status-filter"
+                                className="form-select form-select-sm w-auto"
+                                value={statusFilter}
+                                onChange={(e) => setStatusFilter(e.target.value)}
+                            >
+                                <option value="all">Todos</option>
+                                <option value="pending">Pendiente</option>
+                                <option value="confirmed">Confirmada</option>
+                                <option value="rescheduled">Reagendada</option>
+                                <option value="cancelled">Cancelada</option>
+                            </select>
+                        </div>
                     </div>
 
                     <Table striped hover responsive>
@@ -131,7 +165,13 @@ export function VetAppointmentPage(props) {
                             </tr>
                         </thead>
                         <tbody>
-                            {filtered.length === 0 ? (
+                            {loading ? (
+                                <tr>
+                                    <td colSpan={6} className="text-center text-body-secondary py-4">
+                                        Cargando citas...
+                                    </td>
+                                </tr>
+                            ) : filtered.length === 0 ? (
                                 <tr>
                                     <td colSpan={6} className="text-center text-body-secondary py-4">
                                         No hay citas registradas.
@@ -145,8 +185,8 @@ export function VetAppointmentPage(props) {
                                         pet={app.pet}
                                         showOwner={true}
                                         onConfirm={handleConfirm}
-                                        onAttend={handleAttend}
-                                        onCancel={handleCancelClick} // <-- Ahora abre el Modal
+                                        onReschedule={openReschedule}
+                                        onCancel={handleCancelClick}
                                     />
                                 ))
                             )}
@@ -155,7 +195,6 @@ export function VetAppointmentPage(props) {
                 </Card.Body>
             </Card>
 
-            {/* --- NUEVO MODAL DE CANCELAR (Usando props) --- */}
             <ConfirmModal
                 show={showCancelModal}
                 onHide={() => setShowCancelModal(false)}
@@ -164,6 +203,12 @@ export function VetAppointmentPage(props) {
                 message="¿Estás seguro de que deseas cancelar la cita de este paciente? El horario quedará libre."
                 variant="warning"
                 confirmText="Sí, cancelar cita"
+            />
+            <RescheduleModal
+                show={showReschedule}
+                onHide={() => setShowReschedule(false)}
+                onConfirm={handleRescheduleConfirm}
+                appointment={selectedApp}
             />
         </div>
     )

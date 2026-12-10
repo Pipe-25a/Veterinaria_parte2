@@ -26,7 +26,7 @@ export function Footer(props) {
     ]
 
     return (
-        <footer id={id} className="bg-success text-white pt-5 pb-4 mt-auto">
+        <footer id={id} className="bg-primary text-white pt-5 pb-4 mt-auto">
             <div className="container">
                 <div className="row">
                     {/* Columna 1: Información de la clínica */}
@@ -34,7 +34,7 @@ export function Footer(props) {
                         <Heading level={4} className="fw-bold mb-3">
                             {title}
                         </Heading>
-                        <Text className="text-white-50">{description}</Text>
+                        <Text className="text-white">{description}</Text>
                     </div>
 
                     {/* Columna 2: Enlaces rápidos */}
@@ -53,12 +53,12 @@ export function Footer(props) {
                                 return (
                                     <li key={item.id ?? index} className="mb-2">
                                         {item.href ? (
-                                            <a href={item.href} className="text-white-50 text-decoration-none">
+                                            <a href={item.href} className="text-white text-decoration-none">
                                                 {item.label && item.value ? `${item.label}: ` : ''}
                                                 {display}
                                             </a>
                                         ) : (
-                                            <span className="text-white-50">
+                                            <span className="text-white">
                                                 {item.label && item.value ? `${item.label}: ` : ''}
                                                 {display}
                                             </span>
@@ -71,7 +71,7 @@ export function Footer(props) {
                 </div>
 
                 <hr className="border-white-50 my-4" />
-                <div className="text-center text-white-50">
+                <div className="text-center text-white">
                     <small>
                         &copy; {new Date().getFullYear()} Clínica Veterinaria San Marcos. Todos los derechos
                         reservados.

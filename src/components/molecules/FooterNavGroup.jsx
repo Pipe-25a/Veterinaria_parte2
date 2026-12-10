@@ -15,7 +15,7 @@ export function FooterNavGroup(props) {
       <ul className="list-unstyled">
         {props.links.map((link, index) => (
           <li key={index} className="mb-2">
-            <Link to={link.to} className="text-decoration-none text-white-50">
+            <Link to={link.to} className="text-decoration-none text-white">
               {link.label}
             </Link>
           </li>

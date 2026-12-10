@@ -125,7 +125,7 @@ export function CrudSection(props) {
                 <form onSubmit={handleSubmit}>
                     <Modal.Body>
                         {error && (
-                            <div className="alert alert-danger mb-3">
+                            <div className="alert alert-danger mb-3" role="alert">
                                 {error}
                             </div>
                         )}

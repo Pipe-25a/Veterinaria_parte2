@@ -4,6 +4,7 @@ import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import { ROLE_HOME } from './data/roles'
 import { HomePage } from './pages/HomePage'
+import { BlogPage } from './pages/BlogPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { DuenoDashboard } from './pages/dueno/DuenoDashboard'
@@ -37,6 +38,7 @@ export function App() {
       <Routes>
         {/* Página principal pública: SIEMPRE se muestra, esté logueado o no */}
         <Route path="/" element={<HomePage />} />
+        <Route path="/blog" element={<BlogPage />} />
 
         <Route
           path="/login"

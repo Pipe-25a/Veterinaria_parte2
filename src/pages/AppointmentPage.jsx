@@ -3,7 +3,7 @@ import { PageHeader } from '../components/molecules/PageHeader'
 import { AppointmentForm } from '../components/organisms/AppointmentForm'
 import { useAuth } from '../context/AuthContext'
 import { bookAppointment } from '../services/appointmentService'
-import { getPetsByDueno, addPet } from '../services/petService'
+import { getMyPets, addPet } from '../services/petService'
 import { usePageTitle } from '../hooks/usePageTitle'
 
 export function AppointmentPage() {
@@ -14,52 +14,67 @@ export function AppointmentPage() {
     const [success, setSuccess] = useState('')
     const [loading, setLoading] = useState(false)
 
-    const handleSubmit = (data) => {
+    const handleSubmit = async (data) => {
         setError('')
         setSuccess('')
         setLoading(true)
 
-        const pets = getPetsByDueno(user.email)
-        let pet = pets.find(
-            (p) => (p.name || p.nombre || '').toLowerCase() === data.petName.trim().toLowerCase()
-        )
-
-        // Si la mascota no existe, la creamos automáticamente
-        if (!pet) {
-            const created = addPet({
-                duenoEmail: user.email,
-                name: data.petName.trim(),
-                species: data.species,
-                breed: '',
-                age: 0,
-            })
-
-            if (!created.ok) {
-                setLoading(false)
-                setError(created.error || 'No se pudo registrar la mascota')
+        try {
+            const petsResult = await getMyPets()
+            if (!petsResult.ok) {
+                setError(petsResult.error)
                 return { ok: false }
             }
 
-            pet = created.pet
+            const petName = data.petName.trim()
+            let pet = petsResult.pets.find(
+                (p) => (p.name ?? '').toLowerCase() === petName.toLowerCase()
+            )
+
+            // Si la mascota no existe, la creamos automáticamente
+            if (!pet) {
+                const created = await addPet({
+                    name: petName,
+                    species: data.species,
+                    breed: '',
+                    age: 0,
+                })
+
+                if (!created.ok) {
+                    setError(created.error || 'No se pudo registrar la mascota')
+                    return { ok: false }
+                }
+
+                pet = created.pet
+            }
+
+            // El dueño sale del token en el backend, no se envía
+            const result = await bookAppointment({
+                petId: pet.id,
+                serviceId: data.serviceId,
+                date: data.date,
+                time: data.time,
+                type: data.service,
+            })
+
+            if (!result.ok) {
+                setError(
+                    result.status === 409
+                        ? 'Ese horario ya está ocupado. Elige otro horario.'
+                        : result.error
+                )
+                return { ok: false }
+            }
+
+            const code = result.appointment?.code
+            setSuccess(
+                `Cita agendada para ${pet.name} el ${data.date} a las ${data.time}.` +
+                    (code ? ` Comprobante: ${code}.` : '')
+            )
+            return { ok: true }
+        } finally {
+            setLoading(false)
         }
-
-        const result = bookAppointment({
-            duenoEmail: user.email,
-            petId: pet.id,
-            date: data.date,
-            time: data.time,
-            type: data.service,
-        })
-
-        setLoading(false)
-
-        if (!result.ok) {
-            setError(result.error)
-            return { ok: false }
-        }
-
-        setSuccess(`Cita agendada para ${pet.name || pet.nombre} el ${data.date} a las ${data.time}.`)
-        return { ok: true }
     }
 
     return (

@@ -1,70 +1,83 @@
-import { useEffect, useState } from 'react'
-import { useAuth } from '../../context/AuthContext'
+import { useCallback, useEffect, useState } from 'react'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { PageHeader } from '../../components/molecules/PageHeader'
 import { Table } from '../../components/atoms/Tables'
 import { RescheduleModal } from '../../components/molecules/RescheduleModal'
 import { AppointmentRow } from '../../components/molecules/AppointmentRow'
-import { ConfirmModal } from '../../components/molecules/ConfirmModal' // <-- IMPORTAMOS
+import { ConfirmModal } from '../../components/molecules/ConfirmModal'
 import {
-    getAppointmentsByDueno,
-    updateAppointmentStatus,
+    getMyAppointments,
+    confirmAppointment,
+    cancelAppointment,
     rescheduleAppointment,
 } from '../../services/appointmentService'
-import { getPetById } from '../../services/petService'
+import { getMyPets } from '../../services/petService'
+
+const friendlyError = (result) =>
+    result.status === 409
+        ? 'Ese horario ya está ocupado. Elige otro horario.'
+        : result.error
 
 export function MyAppointments() {
     usePageTitle('Mis Citas')
 
-    const { user } = useAuth()
     const [appointments, setAppointments] = useState([])
+    const [petsById, setPetsById] = useState(new Map())
+    const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
 
     const [showReschedule, setShowReschedule] = useState(false)
     const [selectedApp, setSelectedApp] = useState(null)
 
-    // --- ESTADOS PARA EL MODAL DE CANCELACIÓN ---
     const [showCancelModal, setShowCancelModal] = useState(false)
     const [appToCancel, setAppToCancel] = useState(null)
 
-    const refresh = () => {
-        const list = getAppointmentsByDueno(user.email)
-        const enriched = list.map((app) => {
-            const pet = getPetById(app.petId)
-            return {
-                ...app,
-                petName: pet?.name ?? pet?.nombre ?? '—',
-                petSpecies: pet?.species ?? pet?.especie ?? '',
-            }
-        })
-        enriched.sort((a, b) =>
+    // Refresca la lista desde el backend sin recargar la página
+    const refresh = useCallback(async () => {
+        setLoading(true)
+        const [appsResult, petsResult] = await Promise.all([
+            getMyAppointments(),
+            getMyPets(),
+        ])
+
+        if (!appsResult.ok) {
+            setError(appsResult.error)
+            setLoading(false)
+            return
+        }
+
+        if (petsResult.ok) {
+            setPetsById(new Map(petsResult.pets.map((p) => [p.id, p])))
+        }
+
+        const sorted = [...appsResult.appointments].sort((a, b) =>
             `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`)
         )
-        setAppointments(enriched)
-    }
+        setAppointments(sorted)
+        setLoading(false)
+    }, [])
 
     useEffect(() => {
         refresh()
-    }, [])
+    }, [refresh])
 
-    const handleConfirm = (id) => {
-        const result = updateAppointmentStatus(id, 'confirmed')
-        if (!result.ok) return setError(result.error)
+    const handleConfirm = async (id) => {
+        const result = await confirmAppointment(id)
+        if (!result.ok) return setError(friendlyError(result))
         setError('')
         refresh()
     }
 
-    // --- NUEVA LÓGICA DE CANCELACIÓN CON MODAL ---
     const handleCancelClick = (id) => {
         setAppToCancel(id)
         setShowCancelModal(true)
     }
 
-    const confirmCancel = () => {
+    const confirmCancel = async () => {
         if (appToCancel) {
-            const result = updateAppointmentStatus(appToCancel, 'cancelled')
+            const result = await cancelAppointment(appToCancel)
             if (!result.ok) {
-                setError(result.error)
+                setError(friendlyError(result))
             } else {
                 setError('')
                 refresh()
@@ -79,19 +92,23 @@ export function MyAppointments() {
         setShowReschedule(true)
     }
 
-    const handleRescheduleConfirm = (id, newDate, newTime) => {
-        const result = rescheduleAppointment(id, newDate, newTime)
-        if (!result.ok) return setError(result.error)
+    const handleRescheduleConfirm = async (id, newDate, newTime) => {
+        const result = await rescheduleAppointment(id, newDate, newTime)
+        if (!result.ok) {
+            setError(friendlyError(result))
+            return result
+        }
         setShowReschedule(false)
         setError('')
         refresh()
+        return result
     }
 
     return (
         <>
             <PageHeader title="Mis Citas" subtitle="Historial de tus citas agendadas." />
 
-            {error && <div className="alert alert-danger">{error}</div>}
+            {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
             <Table striped hover responsive>
                 <thead>
@@ -104,7 +121,13 @@ export function MyAppointments() {
                     </tr>
                 </thead>
                 <tbody>
-                    {appointments.length === 0 ? (
+                    {loading ? (
+                        <tr>
+                            <td colSpan={5} className="text-center py-4">
+                                Cargando tus citas...
+                            </td>
+                        </tr>
+                    ) : appointments.length === 0 ? (
                         <tr>
                             <td colSpan={5} className="text-center text-body-secondary py-4">
                                 Aún no tienes citas agendadas.
@@ -115,17 +138,16 @@ export function MyAppointments() {
                             <AppointmentRow
                                 key={app.id}
                                 appointment={app}
-                                pet={getPetById(app.petId)}
+                                pet={petsById.get(app.petId) ?? { name: app.petName || '—' }}
                                 onConfirm={handleConfirm}
                                 onReschedule={openReschedule}
-                                onCancel={handleCancelClick} // <-- Ahora llama a handleCancelClick
+                                onCancel={handleCancelClick}
                             />
                         ))
                     )}
                 </tbody>
             </Table>
 
-            {/* Modal de Reagendar */}
             <RescheduleModal
                 show={showReschedule}
                 onHide={() => setShowReschedule(false)}
@@ -133,7 +155,6 @@ export function MyAppointments() {
                 appointment={selectedApp}
             />
 
-            {/* NUEVO Modal de Cancelar (Reutilizando el componente con Props) */}
             <ConfirmModal
                 show={showCancelModal}
                 onHide={() => setShowCancelModal(false)}

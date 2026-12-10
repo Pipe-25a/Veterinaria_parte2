@@ -1,5 +1,12 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
-import { clearToken, getToken, setToken, obtenerMensajeError } from '../services/api'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import {
+  clearToken,
+  getToken,
+  isTokenExpired,
+  setToken,
+  setUnauthorizedHandler,
+  obtenerMensajeError,
+} from '../services/api'
 import { loginRequest, registerRequest } from '../services/authService'
 import { normalizeRole } from '../data/roles'
 
@@ -7,11 +14,22 @@ const AuthContext = createContext(null)
 const USER_KEY = 'auth_user'
 
 const loadSession = () => {
-  if (!getToken()) return null
+  const token = getToken()
+  if (!token) return null
+  if (isTokenExpired(token)) {
+    clearToken()
+    localStorage.removeItem(USER_KEY)
+    return null
+  }
+
   try {
     const raw = localStorage.getItem(USER_KEY)
     return raw ? JSON.parse(raw) : null
-  } catch { return null }
+  } catch {
+    clearToken()
+    localStorage.removeItem(USER_KEY)
+    return null
+  }
 }
 
 export function AuthProvider({ children }) {
@@ -63,6 +81,10 @@ export function AuthProvider({ children }) {
     localStorage.removeItem(USER_KEY)
     setUser(null)
   }, [])
+
+  useEffect(() => {
+    setUnauthorizedHandler(logout)
+  }, [logout])
 
   const value = useMemo(() => ({ user, loading, login, register, logout }), [user, loading, login, register, logout])
 

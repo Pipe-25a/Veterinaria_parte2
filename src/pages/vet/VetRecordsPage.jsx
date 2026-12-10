@@ -93,7 +93,7 @@ export function VetRecordsPage(props) {
             title={props.title ?? 'Gestión de Fichas Clínicas'}
             subtitle={props.subtitle ?? 'Administra las fichas de tus pacientes.'}
         >
-            {error && <div className="alert alert-danger">{error}</div>}
+            {error && <div className="alert alert-danger" role="alert">{error}</div>}
             <CrudSection
                 title="Pacientes registrados"
                 columns={COLUMNS}

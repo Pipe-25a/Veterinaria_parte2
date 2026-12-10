@@ -29,6 +29,12 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+:focus-visible {
+  outline: 3px solid #0b5ed7;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
 #root {
   min-height: 100svh;
   display: flex;

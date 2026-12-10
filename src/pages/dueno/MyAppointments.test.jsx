@@ -1,37 +1,42 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MyAppointments } from './MyAppointments'
 import { MemoryRouter } from 'react-router-dom'
+import { confirmAppointment } from '../../services/appointmentService'
 
-vi.mock('../../context/AuthContext', () => ({
-    useAuth: () => ({ user: { email: 'test@correo.com' } })
-}))
 vi.mock('../../services/appointmentService', () => ({
-    getAppointmentsByDueno: vi.fn(() => [
-        { id: 1, duenoEmail: 'test@correo.com', petId: 1, date: '2026-10-25', time: '10:00', type: 'Control', status: 'pending' }
-    ]),
-    updateAppointmentStatus: vi.fn(() => ({ ok: true })),
-    rescheduleAppointment: vi.fn(() => ({ ok: true }))
+    getMyAppointments: vi.fn(async () => ({
+        ok: true,
+        appointments: [
+            { id: 1, petId: 1, date: '2026-10-25', time: '10:00', type: 'Control', status: 'pending' },
+        ],
+    })),
+    confirmAppointment: vi.fn(async () => ({ ok: true })),
+    cancelAppointment: vi.fn(async () => ({ ok: true })),
+    rescheduleAppointment: vi.fn(async () => ({ ok: true })),
 }))
 vi.mock('../../services/petService', () => ({
-    getPetById: vi.fn(() => ({ id: 1, name: 'Luna', species: 'dog' }))
+    getMyPets: vi.fn(async () => ({
+        ok: true,
+        pets: [{ id: 1, name: 'Luna', species: 'dog' }],
+    })),
 }))
 
 describe('MyAppointments', () => {
     it('muestra las citas del dueño y permite confirmar', async () => {
         render(<MemoryRouter><MyAppointments /></MemoryRouter>)
 
-        // Verifica que pinte los datos
-        expect(screen.getByText('Luna')).toBeInTheDocument()
+        expect(await screen.findByText('Luna')).toBeInTheDocument()
         expect(screen.getByText('Control')).toBeInTheDocument()
         expect(screen.getByText('Pendiente')).toBeInTheDocument()
 
-        // Botón de confirmar
         const btnConfirm = screen.getByRole('button', { name: /Confirmar/i })
         await userEvent.click(btnConfirm)
 
-        // Como mockeamos el update a true, debería refrescar sin errores.
-        expect(screen.queryByText('Cita no encontrada')).not.toBeInTheDocument()
+        await waitFor(() => {
+            expect(confirmAppointment).toHaveBeenCalledWith(1)
+            expect(screen.queryByText('Cita no encontrada')).not.toBeInTheDocument()
+        })
     })
 })

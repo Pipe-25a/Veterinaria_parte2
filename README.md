@@ -20,6 +20,8 @@ Enlace Drive:
 
 https://drive.google.com/drive/folders/1bQMZCoULri2liXQnUvDPBbBA5K7PP70d?usp=drive_link
 
+Video de presentación: TODO (agregar enlace cuando esté disponible)
+
 Documento ERS
 https://docs.google.com/document/d/1jY-UkDmuShczW3CXWV9QWIMYjBf1RxH-/edit?usp=drive_link&ouid=116638462606022953048&rtpof=true&sd=true
 

@@ -91,7 +91,6 @@ ANIMACIÓN (solo en la página de Registro)
    SIDEBAR (PANEL DE CONTROL)
    ========================================= */
 .sidebar-wrapper {
-  background-color: #1a1c23 ;
   border-right: 1px solid rgba(255, 255, 255, 0.05);
   min-height: 100vh;
 }
@@ -101,13 +100,8 @@ ANIMACIÓN (solo en la página de Registro)
   height: 100%;
 }
 
-.sidebar-brand h5 {
-  color: #1e5816 ;
-}
-
 /* Links del menú */
 .sidebar-container .sidebar-link {
-  color: #000000 ;
   font-weight: 500;
   padding: 0.6rem 1rem ;
   border-radius: 8px;
@@ -125,6 +119,12 @@ ANIMACIÓN (solo en la página de Registro)
   background-color: var(--brand-color, #198754) ;
   color: #ffffff ;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+}
+
+@media (max-width: 767.98px) {
+  .sidebar-wrapper {
+    min-height: auto;
+  }
 }
 
 /* Botones inferiores */

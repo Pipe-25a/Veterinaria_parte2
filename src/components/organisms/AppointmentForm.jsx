@@ -1,16 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FormField } from '../molecules/FormField'
 import { Select } from '../atoms/Select'
 import { Button } from '../atoms/Button'
 import { validationAppointment } from '../../utils/validationAppointment'
-
-const SERVICES = [
-    { value: 'Control', label: 'Control' },
-    { value: 'Vacunación', label: 'Vacunación' },
-    { value: 'Exámenes', label: 'Exámenes' },
-    { value: 'Cirugía', label: 'Cirugía' },
-    { value: 'Estética', label: 'Estética' },
-]
+import { getServices } from '../../services/catalogService'
 
 const SPECIES = [
     { value: 'dog', label: 'Perro' },
@@ -26,33 +19,72 @@ export function AppointmentForm(props) {
     const [species, setSpecies] = useState('')      // ← NUEVO
     const [date, setDate] = useState('')
     const [time, setTime] = useState('')
-    const [service, setService] = useState('')
+    const [services, setServices] = useState([])
+    const [serviceId, setServiceId] = useState('')
+    const [servicesLoading, setServicesLoading] = useState(true)
+    const [servicesError, setServicesError] = useState('')
     const [errors, setErrors] = useState({})
 
-    const handleSubmit = (e) => {
+    useEffect(() => {
+        const loadServices = async () => {
+            const result = await getServices()
+            if (!result.ok) {
+                setServicesError(result.error)
+                setServicesLoading(false)
+                return
+            }
+            setServices(result.services)
+            setServicesLoading(false)
+        }
+
+        loadServices()
+    }, [])
+
+    const handleSubmit = async (e) => {
         e.preventDefault()
+        if (servicesError || servicesLoading || services.length === 0) return
 
         // Pasamos species a la validación (extenderemos validationAppointment)
-        const result = validationAppointment({ petName, species, date, time, service })
+        const selectedService = services.find((item) => String(item.id) === serviceId)
+        if (!selectedService) {
+            setErrors((previous) => ({
+                ...previous,
+                service: 'Selecciona un servicio disponible.',
+            }))
+            return
+        }
+        const result = validationAppointment({ petName, species, date, time, service: serviceId })
         setErrors(result.errors)
         if (!result.isValid) return
 
         // Incluimos species en el onSubmit para que AppointmentPage la use
-        const response = props.onSubmit({ petName, species, date, time, service })
+        const response = await props.onSubmit({
+            petName,
+            species,
+            date,
+            time,
+            service: selectedService.name,
+            serviceId: selectedService.id,
+        })
 
         if (response?.ok) {
             setPetName('')
             setSpecies('')
             setDate('')
             setTime('')
-            setService('')
+            setServiceId('')
         }
     }
 
     return (
         <form onSubmit={handleSubmit} noValidate>
-            {props.error && <div className="alert alert-danger mb-3">{props.error}</div>}
-            {props.success && <div className="alert alert-success mb-3">{props.success}</div>}
+            {(servicesError || (!servicesLoading && services.length === 0)) && (
+                <div className="alert alert-danger mb-3" role="alert">
+                    {servicesError || 'No hay servicios disponibles.'}
+                </div>
+            )}
+            {props.error && <div className="alert alert-danger mb-3" role="alert">{props.error}</div>}
+            {props.success && <div className="alert alert-success mb-3" role="alert">{props.success}</div>}
 
             <FormField
                 id="petName"
@@ -82,10 +114,13 @@ export function AppointmentForm(props) {
                     options={SPECIES}
                     placeholder="Selecciona una especie"
                     invalid={Boolean(errors.species)}
+                    aria-describedby={errors.species ? 'species-error' : undefined}
                     required
                 />
                 {errors.species && (
-                    <div className="invalid-feedback d-block">{errors.species}</div>
+                    <div id="species-error" className="invalid-feedback d-block" role="alert">
+                        {errors.species}
+                    </div>
                 )}
             </div>
 
@@ -119,22 +154,32 @@ export function AppointmentForm(props) {
                 </label>
                 <Select
                     id="service"
-                    value={service}
+                    value={serviceId}
                     onChange={(e) => {
-                        setService(e.target.value)
+                        setServiceId(e.target.value)
                         if (errors.service) setErrors((prev) => ({ ...prev, service: '' }))
                     }}
-                    options={SERVICES}
-                    placeholder="Selecciona un servicio"
+                    options={services.map((item) => ({
+                        value: String(item.id),
+                        label: item.name,
+                    }))}
+                    placeholder={servicesLoading ? 'Cargando servicios...' : 'Selecciona un servicio'}
                     invalid={Boolean(errors.service)}
+                    aria-describedby={errors.service ? 'service-error' : undefined}
+                    disabled={servicesLoading || Boolean(servicesError) || services.length === 0}
                     required
                 />
                 {errors.service && (
-                    <div className="invalid-feedback d-block">{errors.service}</div>
+                    <div id="service-error" className="invalid-feedback d-block" role="alert">
+                        {errors.service}
+                    </div>
                 )}
             </div>
 
-            <Button type="submit" disabled={props.loading}>
+            <Button
+                type="submit"
+                disabled={props.loading || servicesLoading || Boolean(servicesError) || services.length === 0}
+            >
                 {props.loading ? 'Agendando...' : 'Agendar Cita'}
             </Button>
         </form>

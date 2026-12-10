@@ -87,7 +87,7 @@ export function VetHistoryPage(props) {
             <div className="card shadow-sm mb-4">
                 <div className="card-body">
                     <h5 className="card-title mb-3">Registrar atención manual</h5>
-                    {message.text && <Alert variant={message.type}>{message.text}</Alert>}
+                    {message.text && <Alert variant={message.type} role="alert">{message.text}</Alert>}
 
                     <form onSubmit={handleSubmit} noValidate>
                         <div className="row">

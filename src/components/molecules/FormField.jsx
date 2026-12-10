@@ -41,11 +41,12 @@ export function FormField(props) {
         name={name}
         required={required}
         invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : undefined}
         {...(options ? { options } : {})} 
         {...rest}
       />
       {error && (
-        <div className="invalid-feedback d-block" role="alert">
+        <div id={`${id}-error`} className="invalid-feedback d-block" role="alert">
           {error}
         </div>
       )}

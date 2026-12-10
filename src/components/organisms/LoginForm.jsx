@@ -31,7 +31,7 @@ export function LoginForm() {
 
     return (
         <form onSubmit={handleSubmit} noValidate>
-            {apiError && <div className="alert alert-danger mb-3">{apiError}</div>}
+            {apiError && <div className="alert alert-danger mb-3" role="alert">{apiError}</div>}
             <FormField
                 id="email"
                 label="Correo electrónico"

@@ -1,10 +1,5 @@
 [
   {
-    "id": "address",
-    "label": "Dirección",
-    "value": "Av. San Marcos 1234, Santiago"
-  },
-  {
     "id": "phone",
     "label": "Teléfono",
     "value": "+56 2 2345 6789",

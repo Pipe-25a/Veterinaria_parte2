@@ -23,6 +23,7 @@ export function Input(props) {
       required={required}
       className={classes}
       aria-invalid={invalid}
+      aria-describedby={props['aria-describedby']}
     />
   )
 }

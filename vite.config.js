@@ -9,10 +9,11 @@ export default defineConfig({
     setupFiles: './src/setupTests.js',
     coverage: {
       provider: 'v8',
-      include: ['src/utils/**', 'src/components/**', 'src/services/**'],
+      include: ['src/utils/**', 'src/components/**', 'src/context/**', 'src/services/**'],
       reporter: ['text', 'html'],
       reportsDirectory: './coverage',
       clean: false,
+      reportOnFailure: true,
     },
   },
 })

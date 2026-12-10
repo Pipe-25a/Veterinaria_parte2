@@ -32,7 +32,7 @@ export function RegisterForm() {
 
     return (
         <form onSubmit={handleSubmit} noValidate>
-            {apiError && <div className="alert alert-danger mb-3">{apiError}</div>}
+            {apiError && <div className="alert alert-danger mb-3" role="alert">{apiError}</div>}
             <FormField
                 id="name"
                 label="Nombre completo"

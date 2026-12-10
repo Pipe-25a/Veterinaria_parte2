@@ -23,6 +23,10 @@ describe('FormField', () => {
 
     it('muestra el mensaje de error cuando recibe la prop error', () => {
         render(<FormField id="email" label="Correo" error="Correo inválido" />)
-        expect(screen.getByRole('alert')).toHaveTextContent('Correo inválido')
+        const input = screen.getByLabelText('Correo')
+        const error = screen.getByRole('alert')
+        expect(error).toHaveTextContent('Correo inválido')
+        expect(input).toHaveAttribute('aria-describedby', 'email-error')
+        expect(error).toHaveAttribute('id', 'email-error')
     })
 })

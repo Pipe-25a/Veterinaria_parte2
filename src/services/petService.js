@@ -1,26 +1,45 @@
-import petsMock from '../data/pets.json'
+import { api, obtenerMensajeError } from './api'
 
-const KEY = 'pets'
-
-const readPets = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('mascotas'))
-    return Array.isArray(saved) ? saved : petsMock
-  } catch {
-    return petsMock
+// Respuesta del backend -> forma que usan las páginas.
+// Si los nombres de campos del backend difieren, se ajusta SOLO aquí.
+export const normalizePet = (raw) => {
+  if (!raw || typeof raw !== 'object') return null
+  return {
+    id: raw.id,
+    name: raw.name ?? raw.nombre ?? '',
+    species: raw.species ?? raw.especie ?? '',
+    breed: raw.breed ?? raw.raza ?? '',
+    age: raw.age ?? raw.edad ?? 0,
   }
 }
 
-const savePets = (pets) =>
-  localStorage.setItem(KEY, JSON.stringify(pets))
+const fail = (error) => ({
+  ok: false,
+  error: obtenerMensajeError(error),
+  status: error.response?.status,
+})
 
-export const getPetsByDueno = (email) =>
-  readPets().filter((pet) => pet.duenoEmail === email)
+// El backend filtra por el dueño del token (B3)
+export const getMyPets = async () => {
+  try {
+    const { data } = await api.get('/pets')
+    return { ok: true, pets: data.map(normalizePet) }
+  } catch (error) {
+    return fail(error)
+  }
+}
 
-export const getPetById = (id) =>
-  readPets().find((pet) => pet.id === Number(id)) ?? null
+export const getPetById = async (id) => {
+  try {
+    const { data } = await api.get(`/pets/${id}`)
+    const pet = normalizePet(data)
+    return { ok: true, pet, mascota: pet }
+  } catch (error) {
+    return fail(error)
+  }
+}
 
-export const addPet = ({ duenoEmail, name, species, breed = '', age = 0 }) => {
+export const addPet = async ({ name, species, breed = '', age = 0 }) => {
   if (!name?.trim() || !species) {
     return { ok: false, error: 'El nombre y la especie son obligatorios' }
   }
@@ -28,24 +47,17 @@ export const addPet = ({ duenoEmail, name, species, breed = '', age = 0 }) => {
   if (age === '' || Number.isNaN(ageNum) || ageNum < 0) {
     return { ok: false, error: 'La edad debe ser un número válido' }
   }
-  const pets = readPets()
-  const isDuplicate = pets.some(
-    (pet) =>
-      pet.duenoEmail === duenoEmail &&
-      pet.species === species &&
-      (pet.name || pet.nombre || '').toLowerCase() === name.trim().toLowerCase()
-  )
-  if (isDuplicate) {
-    return { ok: false, error: 'Ya tienes una mascota con ese nombre y especie' }
+  try {
+    // El dueño NO se envía: lo toma el servidor desde el JWT
+    const { data } = await api.post('/pets', {
+      name: name.trim(),
+      species,
+      breed: breed.trim(),
+      age: ageNum,
+    })
+    const pet = normalizePet(data)
+    return { ok: true, pet, mascota: pet }
+  } catch (error) {
+    return fail(error)
   }
-  const newPet = {
-    id: Date.now(),
-    duenoEmail,
-    name: name.trim(),
-    species,
-    breed: breed.trim(),
-    age: ageNum,
-  }
-  savePets([...pets, newPet])
-  return { ok: true, pet: newPet, mascota: newPet }
 }

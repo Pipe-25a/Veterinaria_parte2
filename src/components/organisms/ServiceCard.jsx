@@ -3,8 +3,8 @@ import { Table } from '../atoms/Tables'
 
 export function ServiceCard(props) {
   const columns = [
-    { key: 'category', header: 'Categoría' },
-    { key: 'service', header: 'Servicio' },
+    { key: 'category', header: 'Categoría', render: (_, row) => row.categoryName ?? row.category },
+    { key: 'service', header: 'Servicio', render: (_, row) => row.name ?? row.service },
     {
       key: 'price',
       header: 'Precio desde',
@@ -18,6 +18,8 @@ export function ServiceCard(props) {
     <section id="servicios" className="mb-4">
       <Text className="mb-3">Información sobre los servicios que se ofrecen:</Text>
 
+      {props.loading && <p role="status">Cargando servicios...</p>}
+      {props.error && <div className="alert alert-danger" role="alert">{props.error}</div>}
       <Table
         columns={columns}
         rows={services}
