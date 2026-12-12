@@ -1,83 +1,137 @@
-import { useState, useEffect } from 'react'
-import { useAuth } from '../../context/AuthContext'
+import { useState, useEffect, useCallback } from 'react'
 import { CatalogTemplate } from '../../components/templates/CatalogTemplate'
 import { FormField } from '../../components/molecules/FormField'
 import { Button } from '../../components/atoms/Button'
 import { Table } from '../../components/atoms/Tables'
-import { getVetHistory, saveVetHistory } from '../../services/vetService'
+import { getVetHistory, getVetRecords, createVetHistory } from '../../services/vetService'
 import { validateVetHistory } from '../../utils/validationVet'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { formatDate } from '../../utils/formatDate'
 import { Alert } from 'react-bootstrap'
 
 const INITIAL_FORM = {
-    pet: '',
-    species: '',
-    dueno: '',
+    petId: '',
     type: '',
     date: '',
     diagnosis: '',
     treatment: '',
 }
 
+const COLUMNS = [
+    { key: 'pet', header: 'Mascota' },
+    { key: 'species', header: 'Especie' },
+    { key: 'dueno', header: 'Dueño' },
+    { key: 'type', header: 'Tipo' },
+    { key: 'date', header: 'Fecha', render: (value) => formatDate(value) },
+    { key: 'diagnosis', header: 'Diagnóstico' },
+]
+
 export function VetHistoryPage(props) {
     usePageTitle('Historial Clínico')
-    const { user } = useAuth()
-
     const [history, setHistory] = useState([])
+    const [pets, setPets] = useState([])
     const [formData, setFormData] = useState(INITIAL_FORM)
     const [errors, setErrors] = useState({})
     const [message, setMessage] = useState({ text: '', type: '' })
+    const [error, setError] = useState('')
+    const [loading, setLoading] = useState(true)
+    const [saving, setSaving] = useState(false)
+
+    const loadData = useCallback(async () => {
+        setLoading(true)
+        setError('')
+        const [historyResult, petsResult] = await Promise.all([
+            getVetHistory(),
+            getVetRecords(),
+        ])
+
+        if (!historyResult.ok || !petsResult.ok) {
+            setHistory([])
+            setPets([])
+            setError(historyResult.error || petsResult.error)
+            setLoading(false)
+            return false
+        }
+
+        const petsById = new Map(
+            petsResult.records.map((pet) => [String(pet.id), pet]),
+        )
+        setHistory(historyResult.history.map((attention) => {
+            const pet = petsById.get(String(attention.petId))
+            return {
+                ...attention,
+                pet: attention.pet || pet?.pet || '',
+                species: attention.species || pet?.species || '',
+                dueno: attention.dueno || pet?.dueno || '',
+            }
+        }))
+        setPets(petsResult.records)
+        setLoading(false)
+        return true
+    }, [])
 
     useEffect(() => {
-        if (props.initialHistory || props.history) {
-            setHistory(props.initialHistory || props.history)
-        } else {
-            setHistory(getVetHistory())
-        }
-    }, [props.initialHistory, props.history])
+        loadData()
+    }, [loadData])
 
-    const handleChange = (e) => {
-        const { name, value } = e.target
-        setFormData((prev) => ({ ...prev, [name]: value }))
-        setErrors((prev) => ({ ...prev, [name]: '' }))
+    const handleChange = (event) => {
+        const { name, value } = event.target
+        setFormData((previous) => ({ ...previous, [name]: value }))
+        setErrors((previous) => ({
+            ...previous,
+            [name === 'petId' ? 'pet' : name]: '',
+        }))
+        setError('')
         setMessage({ text: '', type: '' })
     }
 
-    const handleSubmit = (e) => {
-        e.preventDefault()
-        const { errors: newErrors, isValid } = validateVetHistory(formData)
-        setErrors(newErrors)
-        if (!isValid) return
-
-        const newItem = {
-            id: Date.now(),
-            pet: formData.pet.trim(),
-            species: formData.species,
-            dueno: formData.dueno.trim(),
+    const handleSubmit = async (event) => {
+        event.preventDefault()
+        const selectedPet = pets.find((pet) => String(pet.id) === formData.petId)
+        const { errors: validationErrors, isValid } = validateVetHistory({
+            pet: selectedPet?.pet,
+            species: selectedPet?.species,
             type: formData.type,
             date: formData.date,
-            vet: user?.name ?? 'Veterinario',
-            diagnosis: formData.diagnosis.trim(),
-            treatment: formData.treatment.trim(),
+        })
+        setErrors(validationErrors)
+        if (!isValid || !selectedPet) {
+            if (!selectedPet) {
+                setErrors((previous) => ({
+                    ...previous,
+                    pet: 'Debes seleccionar una mascota',
+                }))
+            }
+            return
         }
 
-        const updated = [newItem, ...history]
-        setHistory(updated)
-        saveVetHistory(updated)
-        setMessage({ text: 'Atención registrada correctamente.', type: 'success' })
-        setErrors({})
-        setFormData(INITIAL_FORM)
-    }
+        setSaving(true)
+        setError('')
+        setMessage({ text: '', type: '' })
+        const result = await createVetHistory({
+            petId: selectedPet.id,
+            type: formData.type,
+            date: formData.date,
+            diagnosis: formData.diagnosis,
+            treatment: formData.treatment,
+        })
+        if (!result.ok) {
+            setError(result.error)
+            setSaving(false)
+            return
+        }
 
-    const COLUMNS = [
-        { key: 'pet', header: 'Mascota' },
-        { key: 'species', header: 'Especie' },
-        { key: 'dueno', header: 'Dueño' },
-        { key: 'type', header: 'Tipo' },
-        { key: 'date', header: 'Fecha', render: (val) => formatDate(val) },
-        { key: 'diagnosis', header: 'Diagnóstico' },
-    ]
+        setFormData(INITIAL_FORM)
+        setErrors({})
+        const refreshed = await loadData()
+        setMessage({
+            text: refreshed
+                ? 'Atención registrada correctamente.'
+                : 'Atención registrada, pero no se pudo actualizar la lista.',
+            type: refreshed ? 'success' : 'warning',
+        })
+        setSaving(false)
+    }
 
     return (
         <CatalogTemplate
@@ -86,44 +140,26 @@ export function VetHistoryPage(props) {
         >
             <div className="card shadow-sm mb-4">
                 <div className="card-body">
-                    <h5 className="card-title mb-3">Registrar atención manual</h5>
+                    <h2 className="h5 card-title mb-3">Registrar atención</h2>
+                    {error && <Alert variant="danger" role="alert">{error}</Alert>}
                     {message.text && <Alert variant={message.type} role="alert">{message.text}</Alert>}
 
                     <form onSubmit={handleSubmit} noValidate>
                         <div className="row">
                             <div className="col-md-6">
                                 <FormField
-                                    id="pet"
+                                    id="petId"
                                     label="Mascota"
-                                    value={formData.pet}
+                                    options={pets.map((pet) => ({
+                                        value: String(pet.id),
+                                        label: `${pet.pet} (${pet.species})`,
+                                    }))}
+                                    placeholder={loading ? 'Cargando mascotas...' : 'Selecciona una mascota'}
+                                    value={formData.petId}
                                     onChange={handleChange}
                                     error={errors.pet}
                                     required
-                                />
-                            </div>
-                            <div className="col-md-6">
-                                <FormField
-                                    id="species"
-                                    label="Especie"
-                                    options={['Perro', 'Gato', 'Otro']}
-                                    placeholder="Selecciona una especie"
-                                    value={formData.species}
-                                    onChange={handleChange}
-                                    error={errors.species}
-                                    required
-                                />
-                            </div>
-                        </div>
-
-                        <div className="row">
-                            <div className="col-md-6">
-                                <FormField
-                                    id="dueno"
-                                    label="Dueño"
-                                    value={formData.dueno}
-                                    onChange={handleChange}
-                                    error={errors.dueno}
-                                    required
+                                    disabled={loading || pets.length === 0 || saving}
                                 />
                             </div>
                             <div className="col-md-6">
@@ -136,24 +172,21 @@ export function VetHistoryPage(props) {
                                     onChange={handleChange}
                                     error={errors.type}
                                     required
+                                    disabled={saving}
                                 />
                             </div>
                         </div>
 
-                        <div className="row">
-                            <div className="col-md-6">
-                                <FormField
-                                    id="date"
-                                    label="Fecha"
-                                    type="date"
-                                    value={formData.date}
-                                    onChange={handleChange}
-                                    error={errors.date}
-                                    required
-                                />
-                            </div>
-                        </div>
-
+                        <FormField
+                            id="date"
+                            label="Fecha"
+                            type="date"
+                            value={formData.date}
+                            onChange={handleChange}
+                            error={errors.date}
+                            required
+                            disabled={saving}
+                        />
                         <FormField
                             id="diagnosis"
                             label="Diagnóstico"
@@ -161,7 +194,7 @@ export function VetHistoryPage(props) {
                             rows={3}
                             value={formData.diagnosis}
                             onChange={handleChange}
-                            error={errors.diagnosis}
+                            disabled={saving}
                         />
                         <FormField
                             id="treatment"
@@ -170,26 +203,31 @@ export function VetHistoryPage(props) {
                             rows={3}
                             value={formData.treatment}
                             onChange={handleChange}
-                            error={errors.treatment}
+                            disabled={saving}
                         />
 
-                        <Button type="submit" variant="success">Guardar en historial</Button>
+                        <Button type="submit" variant="success" disabled={loading || saving || pets.length === 0}>
+                            {saving ? 'Guardando...' : 'Guardar en historial'}
+                        </Button>
                     </form>
                 </div>
             </div>
 
             <div className="card shadow-sm">
                 <div className="card-body">
-                    <h5 className="card-title mb-3">Historial de atenciones</h5>
-                    <Table
-                        columns={COLUMNS}
-                        rows={history}
-                        rowKey="id"
-                        striped
-                        hover
-                        responsive
-                        emptyText="No hay registros."
-                    />
+                    <h2 className="h5 card-title mb-3">Historial de atenciones</h2>
+                    {loading && <p role="status">Cargando historial clínico...</p>}
+                    {!loading && !error && (
+                        <Table
+                            columns={COLUMNS}
+                            rows={history}
+                            rowKey="id"
+                            striped
+                            hover
+                            responsive
+                            emptyText="No hay registros."
+                        />
+                    )}
                 </div>
             </div>
         </CatalogTemplate>

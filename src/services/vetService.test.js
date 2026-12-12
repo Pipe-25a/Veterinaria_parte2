@@ -1,81 +1,158 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { api } from './api'
 import {
-    getVetRecords,
-    saveVetRecords,
+    createVetHistory,
     getVetHistory,
-    saveVetHistory,
-    sendToHistory,
+    getVetRecords,
+    updateVetHistory,
 } from './vetService'
+
+vi.mock('./api', async (importOriginal) => {
+    const actual = await importOriginal()
+    return {
+        ...actual,
+        api: {
+            get: vi.fn(),
+            post: vi.fn(),
+            put: vi.fn(),
+        },
+    }
+})
 
 describe('vetService', () => {
     beforeEach(() => {
-        localStorage.clear()
+        vi.clearAllMocks()
     })
 
-    it('inicializa registros e historial con los datos por defecto', () => {
-        expect(getVetRecords()).toHaveLength(2)
-        expect(getVetHistory()).toHaveLength(2)
-        expect(JSON.parse(localStorage.getItem('vet_records'))).toHaveLength(2)
-        expect(JSON.parse(localStorage.getItem('vet_history'))).toHaveLength(2)
-    })
-
-    it('recupera el valor inicial si el JSON almacenado está corrupto', () => {
-        localStorage.setItem('vet_records', '{mal json')
-
-        expect(getVetRecords()).toHaveLength(2)
-    })
-
-    it('persiste fichas e historial que recibe', () => {
-        const records = [{ id: 9, pet: 'Nina' }]
-        const history = [{ id: 10, pet: 'Nina' }]
-
-        saveVetRecords(records)
-        saveVetHistory(history)
-
-        expect(getVetRecords()).toEqual(records)
-        expect(getVetHistory()).toEqual(history)
-    })
-
-    it('añade la atención al historial y crea una ficha para una mascota nueva', () => {
-        localStorage.setItem('vet_records', '[]')
-        localStorage.setItem('vet_history', '[]')
-
-        sendToHistory({
-            pet: 'Nina',
-            species: 'Gato',
-            duenoName: 'Ana',
-            type: 'Control',
-            date: '2026-12-10',
-        }, 'Dra. López')
-
-        expect(getVetHistory()).toMatchObject([{
-            pet: 'Nina',
-            species: 'Gato',
-            dueno: 'Ana',
-            type: 'Control',
-            vet: 'Dra. López',
-        }])
-        expect(getVetRecords()).toMatchObject([{
-            pet: 'Nina',
-            species: 'Gato',
-            dueno: 'Ana',
-            condition: 'En tratamiento',
-        }])
-    })
-
-    it('no duplica la ficha de una mascota existente', () => {
-        localStorage.setItem('vet_records', JSON.stringify([{ id: 1, pet: 'Nina' }]))
-        localStorage.setItem('vet_history', '[]')
-
-        sendToHistory({
-            pet: 'nina',
-            species: 'Gato',
-            duenoName: 'Ana',
-            type: 'Consulta',
-            date: '2026-12-10',
+    it('normaliza el historial y propaga 403 con el mensaje esperado', async () => {
+        api.get.mockResolvedValueOnce({
+            data: [{
+                id: 21,
+                petId: 7,
+                type: 'Consulta',
+                date: '2026-10-25',
+                diagnosis: 'Control general',
+            }],
         })
 
-        expect(getVetRecords()).toHaveLength(1)
-        expect(getVetHistory()).toHaveLength(1)
+        await expect(getVetHistory()).resolves.toEqual({
+            ok: true,
+            history: [{
+                id: 21,
+                petId: 7,
+                pet: '',
+                species: '',
+                dueno: '',
+                type: 'Consulta',
+                date: '2026-10-25',
+                vet: '',
+                diagnosis: 'Control general',
+                treatment: '',
+                condition: '',
+                notes: '',
+            }],
+        })
+
+        api.get.mockRejectedValueOnce({
+            response: { status: 403, data: {} },
+        })
+        await expect(getVetHistory()).resolves.toMatchObject({
+            ok: false,
+            error: 'No tienes permiso para realizar esta acción.',
+            status: 403,
+        })
+    })
+
+    it('envía una atención sin datos de dueño y normaliza la respuesta', async () => {
+        api.post.mockResolvedValueOnce({
+            data: {
+                id: 22,
+                petId: 7,
+                type: 'Vacunación',
+                date: '2026-10-25',
+            },
+        })
+
+        await expect(createVetHistory({
+            petId: 7,
+            type: 'Vacunación',
+            date: '2026-10-25',
+            diagnosis: '  Control  ',
+            treatment: '',
+            dueno: 'No enviar',
+        })).resolves.toMatchObject({
+            ok: true,
+            attention: {
+                id: 22,
+                petId: 7,
+                type: 'Vacunación',
+                date: '2026-10-25',
+            },
+        })
+        expect(api.post).toHaveBeenCalledWith('/attentions', {
+            petId: 7,
+            type: 'Vacunación',
+            date: '2026-10-25',
+            diagnosis: 'Control',
+            treatment: '',
+        })
+    })
+
+    it('actualiza una atención usando su identificador', async () => {
+        api.put.mockResolvedValueOnce({
+            data: {
+                id: 22,
+                petId: 7,
+                type: 'Consulta',
+                date: '2026-10-25',
+            },
+        })
+
+        await expect(updateVetHistory(22, {
+            petId: 7,
+            type: 'Consulta',
+            date: '2026-10-25',
+        })).resolves.toMatchObject({
+            ok: true,
+            attention: {
+                id: 22,
+                petId: 7,
+                type: 'Consulta',
+            },
+        })
+        expect(api.put).toHaveBeenCalledWith('/attentions/22', {
+            petId: 7,
+            type: 'Consulta',
+            date: '2026-10-25',
+            diagnosis: '',
+            treatment: '',
+        })
+    })
+
+    it('enriquece las fichas de mascotas con su atención más reciente', async () => {
+        api.get
+            .mockResolvedValueOnce({
+                data: [{ id: 7, name: 'Rex', species: 'Perro', breed: 'Mestizo' }],
+            })
+            .mockResolvedValueOnce({
+                data: [
+                    { id: 30, petId: 7, date: '2026-10-25', diagnosis: 'Reciente' },
+                    { id: 29, petId: 7, date: '2026-09-10', diagnosis: 'Anterior' },
+                ],
+            })
+
+        await expect(getVetRecords()).resolves.toMatchObject({
+            ok: true,
+            records: [{
+                id: 7,
+                pet: 'Rex',
+                species: 'Perro',
+                breed: 'Mestizo',
+                lastAttention: {
+                    id: 30,
+                    diagnosis: 'Reciente',
+                },
+            }],
+        })
     })
 })

@@ -1,78 +1,140 @@
-import { INITIAL_RECORDS, INITIAL_HISTORY } from '../data/vetData'
+import { api, obtenerMensajeError } from './api'
 
-const KEY_RECORDS = 'vet_records'
-const KEY_HISTORY = 'vet_history'
+const PETS_ENDPOINT = '/pets'
+const ATTENTIONS_ENDPOINT = '/attentions'
 
-function load(key, initial) {
-    const raw = localStorage.getItem(key)
-    if (raw) {
-        try {
-            return JSON.parse(raw)
-        } catch {
-            return initial
+// TODO(confirmar backend): historial = GET/POST/PUT /attentions; fichas = GET /pets enriquecido por petId.
+// TODO(confirmar backend): confirmar campos de Pet/Attention y la ruta PUT /attentions/{id}.
+export const normalizeAttention = (raw) => {
+    if (!raw || typeof raw !== 'object') return null
+
+    const pet = raw.pet && typeof raw.pet === 'object' ? raw.pet : {}
+    const owner = pet.owner ?? raw.owner
+
+    return {
+        id: raw.id,
+        petId: raw.petId ?? pet.id ?? null,
+        pet: raw.petName ?? pet.name ?? (typeof raw.pet === 'string' ? raw.pet : ''),
+        species: raw.species ?? pet.species ?? '',
+        dueno: raw.ownerName ?? pet.ownerName ?? (typeof owner === 'string' ? owner : owner?.name) ?? '',
+        type: raw.type ?? raw.attentionType ?? '',
+        date: raw.date ?? raw.attendedAt ?? '',
+        vet: raw.vetName ?? raw.vet?.name ?? raw.veterinarian?.name ?? '',
+        diagnosis: raw.diagnosis ?? '',
+        treatment: raw.treatment ?? '',
+        condition: raw.condition ?? '',
+        notes: raw.notes ?? '',
+    }
+}
+
+export const normalizeVetRecord = (raw, lastAttention = null) => {
+    if (!raw || typeof raw !== 'object') return null
+
+    const owner = raw.owner
+    return {
+        id: raw.id,
+        pet: raw.name ?? raw.petName ?? '',
+        species: raw.species ?? '',
+        dueno: raw.ownerName ?? (typeof owner === 'string' ? owner : owner?.name) ?? raw.dueno ?? '',
+        breed: raw.breed ?? '',
+        age: raw.age ?? '',
+        weight: raw.weight ?? '',
+        condition: lastAttention?.condition ?? raw.condition ?? '',
+        notes: lastAttention?.notes ?? raw.notes ?? '',
+        lastAttention,
+    }
+}
+
+const toAttentionRequest = ({ petId, type, date, diagnosis = '', treatment = '' }) => ({
+    petId: Number(petId),
+    type,
+    date,
+    diagnosis: diagnosis.trim(),
+    treatment: treatment.trim(),
+})
+
+const fail = (error) => ({
+    ok: false,
+    error: obtenerMensajeError(error),
+    status: error.response?.status,
+})
+
+const invalidList = () => ({
+    ok: false,
+    error: 'La API devolvió un formato de respuesta inválido.',
+    status: undefined,
+})
+
+export const getVetHistory = async () => {
+    try {
+        const { data } = await api.get(ATTENTIONS_ENDPOINT)
+        if (!Array.isArray(data)) return invalidList()
+
+        return {
+            ok: true,
+            history: data.map(normalizeAttention).filter(Boolean),
         }
+    } catch (error) {
+        return fail(error)
     }
-    localStorage.setItem(key, JSON.stringify(initial))
-    return initial
 }
 
-function save(key, data) {
-    localStorage.setItem(key, JSON.stringify(data))
-}
-
-// --- Records (fichas) ---
-export function getVetRecords() {
-    return load(KEY_RECORDS, INITIAL_RECORDS)
-}
-
-export function saveVetRecords(records) {
-    save(KEY_RECORDS, records)
-}
-
-// --- History ---
-export function getVetHistory() {
-    return load(KEY_HISTORY, INITIAL_HISTORY)
-}
-
-export function saveVetHistory(history) {
-    save(KEY_HISTORY, history)
-}
-
-// Envía una cita atendida al historial y crea ficha si no existe
-export function sendToHistory(appointment, vetName = 'Veterinario') {
-    const history = getVetHistory()
-    const records = getVetRecords()
-
-    const entry = {
-        id: Date.now(),
-        pet: appointment.pet,
-        species: appointment.species,
-        dueno: appointment.duenoName,
-        type: appointment.type,
-        date: appointment.date,
-        vet: vetName,
-        diagnosis: 'Pendiente de diagnóstico en la ficha',
-        treatment: '',
+export const createVetHistory = async (attention) => {
+    try {
+        const { data } = await api.post(
+            ATTENTIONS_ENDPOINT,
+            toAttentionRequest(attention),
+        )
+        return { ok: true, attention: normalizeAttention(data) }
+    } catch (error) {
+        return fail(error)
     }
+}
 
-    history.push(entry)
-    saveVetHistory(history)
+export const updateVetHistory = async (id, attention) => {
+    try {
+        const { data } = await api.put(
+            `${ATTENTIONS_ENDPOINT}/${id}`,
+            toAttentionRequest(attention),
+        )
+        return { ok: true, attention: normalizeAttention(data) }
+    } catch (error) {
+        return fail(error)
+    }
+}
 
-    const exists = records.some(
-        (r) => (r.pet || '').toLowerCase() === (appointment.pet || '').toLowerCase()
-    )
-    if (!exists) {
-        records.push({
-            id: Date.now(),
-            pet: appointment.pet,
-            species: appointment.species,
-            dueno: appointment.duenoName,
-            breed: '',
-            age: '',
-            weight: '',
-            condition: 'En tratamiento',
-            notes: 'Ficha creada desde una cita atendida',
-        })
-        saveVetRecords(records)
+export const getVetRecords = async () => {
+    try {
+        const [petsResponse, attentionsResponse] = await Promise.all([
+            api.get(PETS_ENDPOINT),
+            api.get(ATTENTIONS_ENDPOINT),
+        ])
+        if (!Array.isArray(petsResponse.data) || !Array.isArray(attentionsResponse.data)) {
+            return invalidList()
+        }
+
+        const latestByPet = new Map()
+        attentionsResponse.data
+            .map(normalizeAttention)
+            .filter((attention) => attention?.petId != null)
+            .forEach((attention) => {
+                const petId = String(attention.petId)
+                const current = latestByPet.get(petId)
+                if (!current || String(attention.date).localeCompare(String(current.date)) > 0) {
+                    latestByPet.set(petId, attention)
+                }
+            })
+
+        return {
+            ok: true,
+            records: petsResponse.data
+                .map((pet) => normalizeVetRecord(
+                    pet,
+                    latestByPet.get(String(pet.id)) ?? null,
+                ))
+                .filter(Boolean),
+        }
+    } catch (error) {
+        return fail(error)
     }
 }
