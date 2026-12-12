@@ -27,7 +27,14 @@ export function AppointmentRow(props) {
                 {petSpecies && <SpeciesBadge species={petSpecies} />}
             </TableCell>
 
-            <TableCell>{appointment?.type ?? appointment?.tipo}</TableCell>
+            <TableCell>
+                {appointment?.type ?? appointment?.tipo}
+                {appointment?.code && (
+                    <div className="small text-body-secondary">
+                        Comprobante: {appointment.code}
+                    </div>
+                )}
+            </TableCell>
 
             <TableCell>
                 {formatDate(appointment?.date ?? appointment?.fecha)} {appointment?.time ?? appointment?.hora}

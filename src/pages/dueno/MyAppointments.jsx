@@ -7,7 +7,6 @@ import { AppointmentRow } from '../../components/molecules/AppointmentRow'
 import { ConfirmModal } from '../../components/molecules/ConfirmModal'
 import {
     getMyAppointments,
-    confirmAppointment,
     cancelAppointment,
     rescheduleAppointment,
 } from '../../services/appointmentService'
@@ -60,13 +59,6 @@ export function MyAppointments() {
     useEffect(() => {
         refresh()
     }, [refresh])
-
-    const handleConfirm = async (id) => {
-        const result = await confirmAppointment(id)
-        if (!result.ok) return setError(friendlyError(result))
-        setError('')
-        refresh()
-    }
 
     const handleCancelClick = (id) => {
         setAppToCancel(id)
@@ -139,7 +131,6 @@ export function MyAppointments() {
                                 key={app.id}
                                 appointment={app}
                                 pet={petsById.get(app.petId) ?? { name: app.petName || '—' }}
-                                onConfirm={handleConfirm}
                                 onReschedule={openReschedule}
                                 onCancel={handleCancelClick}
                             />

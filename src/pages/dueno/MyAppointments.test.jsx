@@ -1,18 +1,17 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MyAppointments } from './MyAppointments'
 import { MemoryRouter } from 'react-router-dom'
-import { confirmAppointment } from '../../services/appointmentService'
+import { rescheduleAppointment } from '../../services/appointmentService'
 
 vi.mock('../../services/appointmentService', () => ({
     getMyAppointments: vi.fn(async () => ({
         ok: true,
         appointments: [
-            { id: 1, petId: 1, date: '2026-10-25', time: '10:00', type: 'Control', status: 'pending' },
+            { id: 1, petId: 1, date: '2026-10-25', time: '10:00', type: 'Control', code: 'CIT-001', status: 'pending' },
         ],
     })),
-    confirmAppointment: vi.fn(async () => ({ ok: true })),
     cancelAppointment: vi.fn(async () => ({ ok: true })),
     rescheduleAppointment: vi.fn(async () => ({ ok: true })),
 }))
@@ -24,19 +23,32 @@ vi.mock('../../services/petService', () => ({
 }))
 
 describe('MyAppointments', () => {
-    it('muestra las citas del dueño y permite confirmar', async () => {
+    it('muestra el comprobante y no ofrece confirmar al dueño', async () => {
         render(<MemoryRouter><MyAppointments /></MemoryRouter>)
 
         expect(await screen.findByText('Luna')).toBeInTheDocument()
         expect(screen.getByText('Control')).toBeInTheDocument()
         expect(screen.getByText('Pendiente')).toBeInTheDocument()
+        expect(screen.getByText('Comprobante: CIT-001')).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /Confirmar/i })).not.toBeInTheDocument()
+    })
 
-        const btnConfirm = screen.getByRole('button', { name: /Confirmar/i })
-        await userEvent.click(btnConfirm)
-
-        await waitFor(() => {
-            expect(confirmAppointment).toHaveBeenCalledWith(1)
-            expect(screen.queryByText('Cita no encontrada')).not.toBeInTheDocument()
+    it('muestra un mensaje claro cuando reagendar falla por conflicto (409)', async () => {
+        rescheduleAppointment.mockResolvedValueOnce({
+            ok: false,
+            status: 409,
+            error: 'Conflicto',
         })
+        render(<MemoryRouter><MyAppointments /></MemoryRouter>)
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Reagendar' }))
+        fireEvent.change(screen.getByLabelText(/Nueva fecha/), { target: { value: '2026-10-26' } })
+        fireEvent.change(screen.getByLabelText(/Nueva hora/), { target: { value: '11:00' } })
+        await userEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }))
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Ese horario ya está ocupado. Elige otro horario.'
+        )
+        expect(rescheduleAppointment).toHaveBeenCalledWith(1, '2026-10-26', '11:00')
     })
 })

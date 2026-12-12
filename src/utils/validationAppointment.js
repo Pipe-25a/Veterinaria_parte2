@@ -14,11 +14,20 @@ export const validationAppointment = ({ petName, species, date, time, service })
     if (!date) {
         errors.date = 'La fecha de la cita es obligatoria'
     } else {
-        const selectedDate = new Date(date)
         const today = new Date()
-        today.setHours(0, 0, 0, 0)
-        if (selectedDate < today) {
+        const todayString = [
+            today.getFullYear(),
+            String(today.getMonth() + 1).padStart(2, '0'),
+            String(today.getDate()).padStart(2, '0'),
+        ].join('-')
+
+        if (date < todayString) {
             errors.date = 'La fecha no puede ser en el pasado'
+        } else if (date === todayString && time) {
+            const currentTime = `${String(today.getHours()).padStart(2, '0')}:${String(today.getMinutes()).padStart(2, '0')}`
+            if (/^\d{2}:\d{2}$/.test(time) && time < currentTime) {
+                errors.time = 'La hora no puede estar en el pasado'
+            }
         }
     }
 
