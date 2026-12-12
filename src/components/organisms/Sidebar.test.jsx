@@ -43,6 +43,7 @@ const dashboards = [
     Dashboard: DuenoDashboard,
     links: [
       ['Inicio', '/dueno'],
+      ['Mis Mascotas', '/dueno/mascotas'],
       ['Mis citas', '/dueno/citas'],
       ['Agendar cita', '/dueno/citas/nueva'],
       ['Contacto', '/dueno/contacto'],

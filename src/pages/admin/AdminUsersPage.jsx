@@ -146,8 +146,9 @@ export function AdminUsersPage() {
     return (
         <CatalogTemplate title="Gestión de Usuarios" subtitle="Administra a los usuarios del sistema.">
 
+            {error && <div className="alert alert-danger" role="alert">{error}</div>}
             {loading ? (
-                <p>Cargando usuarios...</p>
+                <p role="status">Cargando usuarios...</p>
             ) : (
                 <CrudSection
                     title="Tabla de Usuarios"

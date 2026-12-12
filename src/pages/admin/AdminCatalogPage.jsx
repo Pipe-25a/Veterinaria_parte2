@@ -7,21 +7,28 @@ import {
     getServices,
     getServiceCategories,
     getMedications,
+    getMedicationCategories,
     createService,
     updateService,
     deleteService,
     createServiceCategory,
     updateServiceCategory,
     deleteServiceCategory,
+    createMedication,
+    updateMedication,
+    deleteMedication,
 } from '../../services/catalogService'
+import { validateMedication } from '../../utils/validationMedication'
 
 const renderPrice = (value) => <Price value={value} />
 
 const MEDICATION_COLUMNS = [
     { key: 'name', header: 'Producto' },
-    { key: 'category', header: 'Categoría' },
-    { key: 'presentation', header: 'Presentación' },
+    { key: 'categoryName', header: 'Categoría' },
+    { key: 'description', header: 'Descripción' },
     { key: 'price', header: 'Precio', className: 'text-end', render: renderPrice },
+    { key: 'stock', header: 'Stock' },
+    { key: 'active', header: 'Estado', render: (value) => value ? 'Activo' : 'Inactivo' },
 ]
 
 const SERVICE_COLUMNS = [
@@ -42,22 +49,24 @@ export function AdminCatalogPage() {
     const [services, setServices] = useState([])
     const [categories, setCategories] = useState([])
     const [medications, setMedications] = useState([])
+    const [medicationCategories, setMedicationCategories] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
     const [medicationError, setMedicationError] = useState('')
     const [success, setSuccess] = useState('')
 
     const refreshCatalog = useCallback(async () => {
-        const [servicesResult, categoriesResult, medicationsResult] = await Promise.all([
+        const [servicesResult, categoriesResult, medicationsResult, medicationCategoriesResult] = await Promise.all([
             getServices(),
             getServiceCategories(),
             getMedications(),
+            getMedicationCategories(),
         ])
 
         if (!servicesResult.ok || !categoriesResult.ok) {
             setError(servicesResult.ok ? categoriesResult.error : servicesResult.error)
             setLoading(false)
-            return false
+            return { catalogOk: false, medicationOk: false }
         }
 
         const categoryById = new Map(
@@ -68,11 +77,30 @@ export function AdminCatalogPage() {
             categoryName: service.categoryName || categoryById.get(String(service.categoryId)) || '',
         })))
         setCategories(categoriesResult.categories)
-        setMedications(medicationsResult.ok ? medicationsResult.medications : [])
-        setMedicationError(medicationsResult.ok ? '' : medicationsResult.error)
+        const medicationOk = medicationsResult.ok && medicationCategoriesResult.ok
+        if (medicationCategoriesResult.ok) setMedicationCategories(medicationCategoriesResult.categories)
+        setMedications(
+            medicationsResult.ok
+                ? medicationsResult.medications.map((medication) => ({
+                    ...medication,
+                    categoryName: medication.categoryName || (
+                        medicationCategoriesResult.ok
+                            ? medicationCategoriesResult.categories.find(
+                                (category) => String(category.id) === String(medication.categoryId),
+                            )?.name ?? ''
+                            : ''
+                    ),
+                }))
+                : [],
+        )
+        setMedicationError(
+            medicationsResult.ok
+                ? medicationCategoriesResult.ok ? '' : medicationCategoriesResult.error
+                : medicationsResult.error,
+        )
         setError('')
         setLoading(false)
-        return true
+        return { catalogOk: true, medicationOk }
     }, [])
 
     useEffect(() => {
@@ -89,7 +117,30 @@ export function AdminCatalogPage() {
         }
 
         const refreshed = await refreshCatalog()
-        if (refreshed) setSuccess(message)
+        if (refreshed.catalogOk) setSuccess(message)
+        return result
+    }
+
+    const runMedicationMutation = async (action, message, data) => {
+        setMedicationError('')
+        setSuccess('')
+        if (data) {
+            const validation = validateMedication(data)
+            if (!validation.isValid) {
+                const error = Object.values(validation.errors)[0]
+                setMedicationError(error)
+                return { ok: false, error, errors: validation.errors }
+            }
+        }
+
+        const result = await action()
+        if (!result.ok) {
+            setMedicationError(result.error)
+            return result
+        }
+
+        const refreshed = await refreshCatalog()
+        if (refreshed.medicationOk) setSuccess(message)
         return result
     }
 
@@ -119,6 +170,21 @@ export function AdminCatalogPage() {
     const categoryFields = [
         { name: 'name', label: 'Nombre de la categoría', required: true },
         { name: 'description', label: 'Descripción' },
+    ]
+
+    const medicationFields = [
+        { name: 'name', label: 'Nombre', required: true },
+        { name: 'description', label: 'Descripción' },
+        {
+            name: 'categoryId',
+            label: 'Categoría',
+            options: medicationCategories.map((category) => ({
+                value: String(category.id),
+                label: category.name,
+            })),
+        },
+        { name: 'price', label: 'Precio', type: 'number', required: true },
+        { name: 'stock', label: 'Stock', type: 'number' },
     ]
 
     return (
@@ -181,6 +247,24 @@ export function AdminCatalogPage() {
                         title="Medicamentos y Vacunas en Stock"
                         columns={MEDICATION_COLUMNS}
                         rows={medications}
+                        fields={medicationFields}
+                        actions={['create', 'edit', 'delete']}
+                        labels={{ create: 'Crear Medicamento', edit: 'Actualizar Medicamento' }}
+                        error={medicationError}
+                        onCreate={(data) => runMedicationMutation(
+                            () => createMedication(data),
+                            'Medicamento creado.',
+                            data,
+                        )}
+                        onUpdate={(id, data) => runMedicationMutation(
+                            () => updateMedication(id, data),
+                            'Medicamento actualizado.',
+                            data,
+                        )}
+                        onDelete={(id) => runMedicationMutation(
+                            () => deleteMedication(id),
+                            'Medicamento eliminado.',
+                        )}
                     />
                     {medicationError && (
                         <div className="alert alert-danger" role="alert">{medicationError}</div>

@@ -13,6 +13,7 @@ export function EmailForm(props) {
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '', ...initialValues })
   const [errors, setErrors] = useState({})
   const [sent, setSent] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -21,16 +22,21 @@ export function EmailForm(props) {
     setSent(false)
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    const result = onSubmit(form)
-    if (result.ok) {
-      setErrors({})
-      setSent(true)
-      setForm((prev) => ({ ...prev, subject: '', message: '' }))
-    } else {
-      setErrors(result.errors ?? {})
-      setSent(false)
+    setSubmitting(true)
+    try {
+      const result = await onSubmit(form)
+      if (result.ok) {
+        setErrors({})
+        setSent(true)
+        setForm((prev) => ({ ...prev, subject: '', message: '' }))
+      } else {
+        setErrors(result.errors ?? (result.error ? { form: result.error } : {}))
+        setSent(false)
+      }
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -79,7 +85,9 @@ export function EmailForm(props) {
             error={errors.message}
             required
           />
-          <Button type="submit">Enviar correo</Button>
+          <Button type="submit" disabled={submitting}>
+            {submitting ? 'Enviando...' : 'Enviar correo'}
+          </Button>
         </form>
       </div>
     </section>

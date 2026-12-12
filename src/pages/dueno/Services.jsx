@@ -7,6 +7,7 @@ import {
     getServices,
     getServiceCategories,
     getMedications,
+    getMedicationCategories,
 } from '../../services/catalogService'
 
 const renderPrice = (value) => <Price value={value} />
@@ -19,9 +20,10 @@ const SERVICE_COLUMNS = [
 
 const MEDICATION_COLUMNS = [
     { key: 'name', header: 'Producto' },
-    { key: 'category', header: 'Categoría' },
-    { key: 'presentation', header: 'Presentación' },
+    { key: 'categoryName', header: 'Categoría' },
+    { key: 'description', header: 'Descripción' },
     { key: 'price', header: 'Precio', className: 'text-end', render: renderPrice },
+    { key: 'stock', header: 'Stock' },
 ]
 
 export function Services() {
@@ -38,10 +40,11 @@ export function Services() {
 
     useEffect(() => {
         const loadCatalog = async () => {
-            const [servicesResult, categoriesResult, medicationsResult] = await Promise.all([
+            const [servicesResult, categoriesResult, medicationsResult, medicationCategoriesResult] = await Promise.all([
                 getServices(),
                 getServiceCategories(),
                 getMedications(),
+                getMedicationCategories(),
             ])
 
             if (!servicesResult.ok || !categoriesResult.ok) {
@@ -58,8 +61,26 @@ export function Services() {
                 categoryName: service.categoryName || categoryById.get(String(service.categoryId)) || '',
             })))
             setCategories(categoriesResult.categories)
-            setMedications(medicationsResult.ok ? medicationsResult.medications : [])
-            setMedicationError(medicationsResult.ok ? '' : medicationsResult.error)
+            const medicationCategoryById = new Map(
+                medicationCategoriesResult.ok
+                    ? medicationCategoriesResult.categories.map((category) => [String(category.id), category.name])
+                    : [],
+            )
+            setMedications(
+                medicationsResult.ok
+                    ? medicationsResult.medications.map((medication) => ({
+                        ...medication,
+                        categoryName: medication.categoryName
+                            || medicationCategoryById.get(String(medication.categoryId))
+                            || '',
+                    }))
+                    : [],
+            )
+            setMedicationError(
+                medicationsResult.ok
+                    ? medicationCategoriesResult.ok ? '' : medicationCategoriesResult.error
+                    : medicationsResult.error,
+            )
             setLoading(false)
         }
 

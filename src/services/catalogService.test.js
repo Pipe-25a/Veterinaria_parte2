@@ -18,12 +18,16 @@ import {
     getServices,
     getServiceCategories,
     getMedications,
+    getMedicationCategories,
     createService,
     updateService,
     deleteService,
     createServiceCategory,
     updateServiceCategory,
     deleteServiceCategory,
+    createMedication,
+    updateMedication,
+    deleteMedication,
 } from './catalogService'
 
 beforeEach(() => {
@@ -66,24 +70,42 @@ describe('catalogService', () => {
         })
     })
 
-    it('obtiene medicamentos desde el endpoint de catálogo', async () => {
-        api.get.mockResolvedValue({
-            data: [{ id: 8, name: 'Vacuna', category: 'Inyectable', presentation: '1 dosis', price: 18000 }],
-        })
+    it('obtiene y normaliza medicamentos y sus categorías desde el backend', async () => {
+        api.get
+            .mockResolvedValueOnce({
+                data: [{
+                    idMedicine: 'medicine-8',
+                    categoryId: 'category-2',
+                    name: 'Vacuna',
+                    description: 'Dosis anual',
+                    price: 18000,
+                    stock: 5,
+                    active: true,
+                }],
+            })
+            .mockResolvedValueOnce({
+                data: [{ idMedicineCategory: 'category-2', name: 'Inyectables' }],
+            })
 
         const result = await getMedications()
+        const categories = await getMedicationCategories()
 
-        expect(api.get).toHaveBeenCalledWith('/medicines')
+        expect(api.get).toHaveBeenNthCalledWith(1, '/medicines')
+        expect(api.get).toHaveBeenNthCalledWith(2, '/medicine-categories')
         expect(result).toEqual({
             ok: true,
             medications: [{
-                id: 8,
+                id: 'medicine-8',
+                categoryId: 'category-2',
+                categoryName: '',
                 name: 'Vacuna',
-                category: 'Inyectable',
-                presentation: '1 dosis',
+                description: 'Dosis anual',
                 price: 18000,
+                stock: 5,
+                active: true,
             }],
         })
+        expect(categories.categories).toEqual([{ id: 'category-2', name: 'Inyectables' }])
     })
 
     it('ejecuta CRUD de servicios y categorías con sus cuerpos REST', async () => {
@@ -180,6 +202,60 @@ describe('catalogService', () => {
         await expect(getMedications()).resolves.toMatchObject({
             ok: false,
             error: 'No fue posible contactar la API. Revisa la conexión y CORS.',
+        })
+    })
+
+    it('crea, actualiza y elimina medicamentos usando el contrato del backend', async () => {
+        api.post.mockResolvedValue({
+            data: {
+                idMedicine: 'medicine-1',
+                categoryId: 'category-1',
+                name: 'Vacuna',
+                description: 'Descripción',
+                price: 0,
+                stock: 2,
+                active: true,
+            },
+        })
+        api.put.mockResolvedValue({ data: { idMedicine: 'medicine-1', name: 'Vacuna actualizada' } })
+        api.delete.mockResolvedValue({})
+
+        const medication = {
+            name: ' Vacuna ',
+            description: ' Descripción ',
+            categoryId: 'category-1',
+            price: '0',
+            stock: '2',
+        }
+        await createMedication(medication)
+        await updateMedication('medicine-1', medication)
+        await deleteMedication('medicine-1')
+
+        const body = {
+            name: 'Vacuna',
+            description: 'Descripción',
+            categoryId: 'category-1',
+            price: 0,
+            stock: 2,
+        }
+        expect(api.post).toHaveBeenCalledWith('/medicines', body)
+        expect(api.put).toHaveBeenCalledWith('/medicines/medicine-1', body)
+        expect(api.delete).toHaveBeenCalledWith('/medicines/medicine-1')
+    })
+
+    it('devuelve un error HTTP al crear un medicamento duplicado', async () => {
+        api.post.mockRejectedValue({
+            response: { status: 409, data: { message: 'El medicamento ya existe' } },
+        })
+
+        await expect(createMedication({
+            name: 'Vacuna',
+            price: 1000,
+            stock: 1,
+        })).resolves.toEqual({
+            ok: false,
+            error: 'El medicamento ya existe',
+            status: 409,
         })
     })
 })

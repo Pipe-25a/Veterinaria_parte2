@@ -4,12 +4,12 @@ vi.mock('./api', async (importOriginal) => {
   const original = await importOriginal()
   return {
     ...original,
-    api: { get: vi.fn(), post: vi.fn() },
+    api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
   }
 })
 
 import { api } from './api'
-import { getMyPets, getPetById, addPet } from './petService'
+import { getMyPets, getPetById, addPet, updatePet, deletePet } from './petService'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -25,6 +25,7 @@ describe('petService', () => {
     expect(result.ok).toBe(true)
     expect(result.pets[0]).toEqual({
       id: 1,
+      ownerId: null,
       name: 'Firulais',
       species: 'Perro',
       breed: 'Mestizo',
@@ -85,5 +86,50 @@ describe('petService', () => {
     expect(result.ok).toBe(false)
     expect(result.status).toBe(409)
     expect(result.error).toMatch(/Ya tienes una mascota/)
+  })
+
+  it('actualiza una mascota sin incluir el dueño en el body', async () => {
+    api.put.mockResolvedValue({
+      data: {
+        idPet: 'pet-5',
+        ownerId: 'owner-1',
+        name: 'Firulais',
+        species: 'Perro',
+        breed: 'Mestizo',
+        age: 4,
+      },
+    })
+
+    const result = await updatePet('pet-5', {
+      name: ' Firulais ',
+      species: 'Perro',
+      breed: ' Mestizo ',
+      age: '4',
+    })
+
+    expect(api.put).toHaveBeenCalledWith('/pets/pet-5', {
+      name: 'Firulais',
+      species: 'Perro',
+      breed: 'Mestizo',
+      age: 4,
+    })
+    expect(result).toMatchObject({
+      ok: true,
+      pet: { id: 'pet-5', ownerId: 'owner-1', age: 4 },
+    })
+  })
+
+  it('valida los datos al actualizar una mascota', async () => {
+    const result = await updatePet('pet-5', { name: '', species: 'Perro' })
+
+    expect(result.ok).toBe(false)
+    expect(api.put).not.toHaveBeenCalled()
+  })
+
+  it('elimina una mascota por su id', async () => {
+    api.delete.mockResolvedValue({})
+
+    await expect(deletePet('pet-5')).resolves.toEqual({ ok: true })
+    expect(api.delete).toHaveBeenCalledWith('/pets/pet-5')
   })
 })

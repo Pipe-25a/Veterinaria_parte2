@@ -59,4 +59,14 @@ describe('Navbar', () => {
         expect(mocks.navigate).toHaveBeenCalledWith('/')
         expect(menu).not.toHaveClass('show')
     })
+
+    it('ofrece el acceso a mascotas en la navegación del dueño', () => {
+        mocks.user = { name: 'Ana', role: 'dueno' }
+        renderNavbar()
+
+        expect(screen.getByRole('link', { name: 'Mis Mascotas' })).toHaveAttribute(
+            'href',
+            '/dueno/mascotas',
+        )
+    })
 })

@@ -1,4 +1,4 @@
-import { useEffect } from 'react' // <-- Agrega esto
+import { useEffect } from 'react'
 import './App.css'
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
@@ -28,8 +28,6 @@ export function App() {
   const { user } = useAuth()
 
   // Ruta a la que va un usuario logueado (para redirigirlo si intenta ir a /login)
-  //  2. (Opcional pero recomendado) Cambié el '/dueno' por '/' para que 
-  // cualquier rol sin panel definido caiga al home público.
   const home = user ? (ROLE_HOME[user.role] ?? '/') : '/login'
 
   return (
@@ -57,7 +55,6 @@ export function App() {
             </ProtectedRoute>
           }
         />
-        {/*  3. Agregamos la ruta protegida para el Admin */}
         <Route
           path="/admin/*"
           element={

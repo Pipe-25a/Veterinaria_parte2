@@ -59,6 +59,11 @@ export function Navbar() {
 
             {user ? (
               <>
+                {user.role === 'dueno' && (
+                  <NavLink to="/dueno/mascotas" className="btn btn-outline-success btn-sm">
+                    Mis Mascotas
+                  </NavLink>
+                )}
                 <NavLink to={ROLE_HOME[user.role] ?? '/'} className="btn btn-outline-success btn-sm">
                   Mi Panel
                 </NavLink>

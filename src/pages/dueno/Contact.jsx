@@ -13,6 +13,14 @@ export function Contact() {
   const { user } = useAuth()
   usePageTitle('Contacto')
 
+  const handleSendMessage = async (form) => {
+    const result = await sendMessage(form)
+    if (!result.ok && result.error && !result.errors?.form) {
+      return { ...result, errors: { ...result.errors, form: result.error } }
+    }
+    return result
+  }
+
   return (
     <ContactTemplate
       title="Contacto"
@@ -25,7 +33,7 @@ export function Contact() {
       }
       form={
         <EmailForm
-          onSubmit={sendMessage}
+          onSubmit={handleSendMessage}
           initialValues={{ name: user?.name ?? '', email: user?.email ?? '' }}
         />
       }
