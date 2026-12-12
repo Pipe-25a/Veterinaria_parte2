@@ -17,7 +17,7 @@ export function EmailForm(props) {
   const handleChange = (event) => {
     const { name, value } = event.target
     setForm((prev) => ({ ...prev, [name]: value }))
-    setErrors((prev) => ({ ...prev, [name]: undefined }))
+    setErrors((prev) => ({ ...prev, [name]: undefined, form: undefined }))
     setSent(false)
   }
 
@@ -43,6 +43,11 @@ export function EmailForm(props) {
         {sent && (
           <div className="alert alert-success" role="alert">
             Tu mensaje fue enviado. Te responderemos lo antes posible.
+          </div>
+        )}
+        {errors.form && (
+          <div className="alert alert-danger" role="alert">
+            {errors.form}
           </div>
         )}
         <form onSubmit={handleSubmit} noValidate>
