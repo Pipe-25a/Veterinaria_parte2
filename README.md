@@ -11,18 +11,29 @@ Descripción del caso: La Veterinaria San Marcos es una clínica en Rancagua que
 
 Estructura del proyecto: el árbol de carpetas de src organizado por Atomic Design (atoms, molecules, organisms, templates, pages).
 
-Tecnologías utilizadas: React, Vite, React Bootstrap 
+Tecnologías utilizadas: React, Vite, React Bootstrap, Axios, Vitest
 
 Cómo ejecutar el proyecto: los comandos exactos, npm install, npm run dev, npm audit, npm audit fix, npm run test:run, npm run test 
 
+Repositorio del backend:
+
+[Veterinaria_Backend](https://github.com/Pipe-25a/Veterinaria_Backend)
+
+## Variables de entorno
+
+`VITE_API_URL` define la URL base de la API. Si no se configura, el frontend usa `http://localhost:8080/api/v1`.
+
+El backend debe estar corriendo para que el frontend pueda cargar y guardar datos.
 
 Enlace Drive:
 
 https://drive.google.com/drive/folders/1bQMZCoULri2liXQnUvDPBbBA5K7PP70d?usp=drive_link
 
-Video de presentación: TODO (agregar enlace cuando esté disponible)
+## Video de presentación
 
-Documento ERS
+TODO: agregar el enlace del video cuando esté disponible.
+
+## Documento ERS
 https://docs.google.com/document/d/1jY-UkDmuShczW3CXWV9QWIMYjBf1RxH-/edit?usp=drive_link&ouid=116638462606022953048&rtpof=true&sd=true
 
 Nombre de github:

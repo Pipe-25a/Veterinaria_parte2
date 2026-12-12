@@ -31,34 +31,57 @@ export function MyAppointments() {
     const [showCancelModal, setShowCancelModal] = useState(false)
     const [appToCancel, setAppToCancel] = useState(null)
 
-    // Refresca la lista desde el backend sin recargar la página
-    const refresh = useCallback(async () => {
-        setLoading(true)
+    const fetchAppointments = useCallback(async () => {
         const [appsResult, petsResult] = await Promise.all([
             getMyAppointments(),
             getMyPets(),
         ])
 
-        if (!appsResult.ok) {
-            setError(appsResult.error)
-            setLoading(false)
-            return
-        }
-
-        if (petsResult.ok) {
-            setPetsById(new Map(petsResult.pets.map((p) => [p.id, p])))
-        }
+        if (!appsResult.ok) return { ok: false, error: appsResult.error }
 
         const sorted = [...appsResult.appointments].sort((a, b) =>
             `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`)
         )
-        setAppointments(sorted)
-        setLoading(false)
+        return {
+            ok: true,
+            appointments: sorted,
+            petsById: petsResult.ok
+                ? new Map(petsResult.pets.map((p) => [p.id, p]))
+                : null,
+        }
     }, [])
 
     useEffect(() => {
-        refresh()
-    }, [refresh])
+        let active = true
+        fetchAppointments().then((result) => {
+            if (!active) return
+            if (!result.ok) {
+                setError(result.error)
+                setLoading(false)
+                return
+            }
+            if (result.petsById) setPetsById(result.petsById)
+            setAppointments(result.appointments)
+            setLoading(false)
+        })
+        return () => {
+            active = false
+        }
+    }, [fetchAppointments])
+
+    // Refresca la lista desde el backend sin recargar la página
+    const refresh = useCallback(async () => {
+        setLoading(true)
+        const result = await fetchAppointments()
+        if (!result.ok) {
+            setError(result.error)
+            setLoading(false)
+            return
+        }
+        if (result.petsById) setPetsById(result.petsById)
+        setAppointments(result.appointments)
+        setLoading(false)
+    }, [fetchAppointments])
 
     const handleCancelClick = (id) => {
         setAppToCancel(id)
@@ -72,6 +95,7 @@ export function MyAppointments() {
                 setError(friendlyError(result))
             } else {
                 setError('')
+                setLoading(true)
                 refresh()
             }
         }
@@ -92,6 +116,7 @@ export function MyAppointments() {
         }
         setShowReschedule(false)
         setError('')
+        setLoading(true)
         refresh()
         return result
     }

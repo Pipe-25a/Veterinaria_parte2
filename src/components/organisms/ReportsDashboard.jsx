@@ -36,7 +36,7 @@ export function ReportsDashboard({ title, subtitle }) {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
 
-    const loadReports = useCallback(async (activeFilters) => {
+    const fetchReports = useCallback(async (activeFilters) => {
         const [periodResult, statusResult, patientsResult] = await Promise.all([
             getAttentionsByPeriod(activeFilters),
             getAttentionsByStatus(activeFilters),
@@ -44,23 +44,30 @@ export function ReportsDashboard({ title, subtitle }) {
         ])
 
         const failedResult = [periodResult, statusResult, patientsResult].find((result) => !result.ok)
-        if (failedResult) {
-            setError(failedResult.error)
-            setLoading(false)
-            return
-        }
+        if (failedResult) return { ok: false, error: failedResult.error }
 
-        setReports({
-            period: periodResult.rows,
-            status: statusResult.rows,
-            patients: patientsResult.rows,
-        })
-        setLoading(false)
+        return {
+            ok: true,
+            reports: {
+                period: periodResult.rows,
+                status: statusResult.rows,
+                patients: patientsResult.rows,
+            },
+        }
     }, [])
 
     useEffect(() => {
-        loadReports(INITIAL_FILTERS)
-    }, [loadReports])
+        let active = true
+        fetchReports(INITIAL_FILTERS).then((result) => {
+            if (!active) return
+            if (result.ok) setReports(result.reports)
+            else setError(result.error)
+            setLoading(false)
+        })
+        return () => {
+            active = false
+        }
+    }, [fetchReports])
 
     const handleFilterChange = (event) => {
         const { name, value } = event.target
@@ -71,7 +78,11 @@ export function ReportsDashboard({ title, subtitle }) {
         event.preventDefault()
         setLoading(true)
         setError('')
-        loadReports(filters)
+        fetchReports(filters).then((result) => {
+            if (result.ok) setReports(result.reports)
+            else setError(result.error)
+            setLoading(false)
+        })
     }
 
     return (

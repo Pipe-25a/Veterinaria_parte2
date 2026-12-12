@@ -2,10 +2,9 @@
 import { Heading } from '../atoms/Heading'
 import { Text } from '../atoms/Text'
 import { FooterNavGroup } from '../molecules/FooterNavGroup'
-import { Link } from 'react-router-dom'
 
 export function Footer(props) {
-    const { id, className, ...rest } = props
+    const { id } = props
 
     const title = props.title ?? props.titulo ?? 'Clínica Veterinaria San Marcos'
     const description =
