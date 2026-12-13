@@ -7,15 +7,16 @@ const catalogEndpoints = () => ({
   medications: '/medications',
 })
 
-// TODO(confirmar backend): confirmar campos de servicios, categorías y medicamentos.
+
 export const normalizeService = (raw) => {
   const featured = raw.featured ?? raw.isFeatured
   return {
-    id: raw.id,
-    name: raw.name ?? raw.service ?? '',
+    id: raw.idService ?? raw.id,
+    name: raw.name ?? '',
     description: raw.description ?? '',
-    categoryId: raw.categoryId ?? raw.category?.id ?? '',
-    categoryName: raw.categoryName ?? raw.category?.name ?? raw.category ?? '',
+    categoryId: raw.categoryId ?? '',
+    //    categoryName: raw.categoryName ?? raw.category?.name ?? raw.category ?? '',
+    categoryName: raw.categoryName ?? 'Sin categoria',
     price: raw.price ?? 0,
     featured: featured === true || featured === 'true',
   }
@@ -74,7 +75,10 @@ const executeDelete = async (request) => {
 
 export const getServices = async () => {
   try {
-    const { data } = await api.get(catalogEndpoints().services)
+    const response = await api.get(catalogEndpoints().services)
+    // Aseguramos que data sea un array. Si no lo es, devolvemos un array vacío.
+    const data = Array.isArray(response.data) ? response.data : (response.data?.content || [])
+
     return { ok: true, services: data.map(normalizeService) }
   } catch (error) {
     return fail(error)

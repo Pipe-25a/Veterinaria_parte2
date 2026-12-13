@@ -68,7 +68,9 @@ export function HomePage(props) {
                 servicios={
                   serviceOverride
                     ? services
-                    : services.filter((service) => service.featured)
+                    : (services.filter((service) => service.featured).length > 0
+                      ? services.filter((service) => service.featured)
+                      : services) // Si no hay destacados, muestra todos
                 }
                 loading={catalogLoading}
                 error={catalogError}
