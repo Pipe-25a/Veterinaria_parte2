@@ -1,9 +1,10 @@
-export const ROLES = { ADMIN: 'admin', VET: 'vet', DUENO: 'dueno' }
-export const ROLE_HOME = { admin: '/admin', vet: '/vet', dueno: '/dueno' }
+export const ROLES = { ADMIN: 'admin', VET: 'vet', DUENO: 'dueno', RECEPCIONISTA: 'recepcionista' }
+export const ROLE_HOME = { admin: '/admin', vet: '/vet', dueno: '/dueno', recepcionista: '/vet' }
 
 const BACKEND_TO_FRONTEND = {
   ADMIN: 'admin',
   VETERINARIO: 'vet',
+  RECEPCIONISTA: 'recepcionista',
   CLIENTE: 'dueno',
 }
 

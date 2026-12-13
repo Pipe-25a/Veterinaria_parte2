@@ -91,8 +91,7 @@ describe('appointmentService', () => {
     api.patch.mockResolvedValue({ data: { id: 1, estado: 'REAGENDADA' } })
     const result = await rescheduleAppointment(1, '2026-12-22', '11:00')
     expect(api.patch).toHaveBeenCalledWith('/appointments/1/reschedule', {
-      date: '2026-12-22',
-      time: '11:00',
+      scheduledAt: '2026-12-22T11:00:00',
     })
     expect(result.appointment.status).toBe(APPOINTMENT_STATUS.RESCHEDULED)
   })

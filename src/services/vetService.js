@@ -12,13 +12,13 @@ export const normalizeAttention = (raw) => {
     const owner = pet.owner ?? raw.owner
 
     return {
-        id: raw.id,
-        petId: raw.petId ?? pet.id ?? null,
+        id: raw.idAttention ?? raw.id,
+        petId: raw.petId ?? pet.idPet ?? pet.id ?? null,
         pet: raw.petName ?? pet.name ?? (typeof raw.pet === 'string' ? raw.pet : ''),
         species: raw.species ?? pet.species ?? '',
         dueno: raw.ownerName ?? pet.ownerName ?? (typeof owner === 'string' ? owner : owner?.name) ?? '',
-        type: raw.type ?? raw.attentionType ?? '',
-        date: raw.date ?? raw.attendedAt ?? '',
+        type: raw.type ?? raw.attentionType ?? raw.observations ?? '',
+        date: raw.date ?? raw.attendedAt ?? raw.createdAt?.split('T')[0] ?? '',
         vet: raw.vetName ?? raw.vet?.name ?? raw.veterinarian?.name ?? '',
         diagnosis: raw.diagnosis ?? '',
         treatment: raw.treatment ?? '',
@@ -32,7 +32,7 @@ export const normalizeVetRecord = (raw, lastAttention = null) => {
 
     const owner = raw.owner
     return {
-        id: raw.id,
+        id: raw.idPet ?? raw.id,
         pet: raw.name ?? raw.petName ?? '',
         species: raw.species ?? '',
         dueno: raw.ownerName ?? (typeof owner === 'string' ? owner : owner?.name) ?? raw.dueno ?? '',
@@ -45,10 +45,9 @@ export const normalizeVetRecord = (raw, lastAttention = null) => {
     }
 }
 
-const toAttentionRequest = ({ petId, type, date, diagnosis = '', treatment = '' }) => ({
-    petId: Number(petId),
-    type,
-    date,
+const toAttentionRequest = ({ petId, type, diagnosis = '', treatment = '' }) => ({
+    petId,
+    observations: type, // el backend no tiene campo "tipo"
     diagnosis: diagnosis.trim(),
     treatment: treatment.trim(),
 })

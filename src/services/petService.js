@@ -5,7 +5,7 @@ import { api, obtenerMensajeError } from './api'
 export const normalizePet = (raw) => {
   if (!raw || typeof raw !== 'object') return null
   return {
-    id: raw.id,
+    id: raw.idPet ?? raw.id,
     name: raw.name ?? raw.nombre ?? '',
     species: raw.species ?? raw.especie ?? '',
     breed: raw.breed ?? raw.raza ?? '',

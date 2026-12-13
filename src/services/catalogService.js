@@ -4,7 +4,7 @@ import { api, obtenerMensajeError } from './api'
 const catalogEndpoints = () => ({
   services: '/services',
   categories: '/service-categories',
-  medications: '/medications',
+  medications: '/medicines', // <-- Cambiado a /medicines
 })
 
 

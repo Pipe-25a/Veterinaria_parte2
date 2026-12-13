@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import {
+  api,
   clearToken,
   getToken,
   isTokenExpired,
@@ -85,6 +86,12 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     setUnauthorizedHandler(logout)
   }, [logout])
+
+  // Si la sesión guardada ya no es válida en el servidor (p. ej. se recreó la
+  // base de datos), /auth/me responde 401 y el interceptor cierra la sesión.
+  useEffect(() => {
+    if (getToken()) api.get('/auth/me').catch(() => { })
+  }, [])
 
   const value = useMemo(() => ({ user, loading, login, register, logout }), [user, loading, login, register, logout])
 

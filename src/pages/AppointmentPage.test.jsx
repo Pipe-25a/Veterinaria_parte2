@@ -34,7 +34,7 @@ const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
 
 const fillAndSubmit = async () => {
     await userEvent.type(screen.getByLabelText(/Nombre de la mascota/i), 'Firulais')
-    await userEvent.selectOptions(screen.getByLabelText(/Especie/i), 'dog')
+    await userEvent.selectOptions(screen.getByLabelText(/Especie/i), 'Perro')
     await userEvent.type(screen.getByLabelText(/Fecha de la cita/i), futureDate)
     await userEvent.type(screen.getByLabelText(/Hora de la cita/i), '10:00')
     await userEvent.selectOptions(screen.getByLabelText(/Servicio/i), '12')

@@ -52,10 +52,11 @@ describe('catalogService', () => {
         expect(services.services[0]).toMatchObject({
             id: 1,
             name: 'Consulta',
-            categoryId: 3,
+            categoryId: '3',
             categoryName: 'Consultas',
             price: 15000,
             featured: true,
+            available: true,
         })
         expect(categories.categories[0]).toEqual({
             id: 3,
@@ -106,16 +107,18 @@ describe('catalogService', () => {
         expect(api.post).toHaveBeenNthCalledWith(1, '/services', {
             name: 'Control',
             description: 'Anual',
-            categoryId: 3,
+            categoryId: '3',
             price: 12000,
             featured: true,
+            available: true,
         })
         expect(api.put).toHaveBeenNthCalledWith(1, '/services/1', {
             name: 'Control',
             description: 'Anual',
-            categoryId: 3,
+            categoryId: '3',
             price: 12000,
             featured: true,
+            available: true,
         })
         expect(api.delete).toHaveBeenNthCalledWith(1, '/services/1')
         expect(api.post).toHaveBeenNthCalledWith(2, '/service-categories', {

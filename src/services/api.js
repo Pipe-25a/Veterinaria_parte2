@@ -30,7 +30,7 @@ export const setUnauthorizedHandler = (fn) => {
 
 export const api = axios.create({
     // F10: el backend corre en 8080
-    baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1',
+    baseURL: import.meta.env.VITE_API_URL || 'http://100.30.235.253:8080/api/v1',
     timeout: 10000,
 })
 

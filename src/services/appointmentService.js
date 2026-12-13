@@ -34,27 +34,40 @@ const normalizeStatus = (status) => {
 // Si los nombres de campos del backend difieren, se ajusta SOLO aquí.
 export const normalizeAppointment = (raw) => {
   if (!raw || typeof raw !== 'object') return null
+
+  // Dividir scheduledAt en fecha y hora
+  let datePart = ''
+  let timePart = ''
+  if (raw.scheduledAt) {
+    const [d, t] = raw.scheduledAt.split('T')
+    datePart = d
+    timePart = t ? t.substring(0, 5) : ''
+  }
+
   return {
-    id: raw.id,
-    code: raw.code ?? raw.comprobante ?? null,
-    petId: raw.petId ?? raw.pet?.id ?? null,
-    petName: raw.petName ?? raw.pet?.name ?? '',
-    serviceId: raw.serviceId ?? raw.service?.id ?? null,
-    date: raw.date ?? raw.fecha ?? '',
-    time: raw.time ?? raw.hora ?? '',
-    type: raw.type ?? raw.tipo ?? raw.service?.name ?? '',
-    status: normalizeStatus(raw.status ?? raw.estado),
-    reason: raw.reason ?? raw.motivo ?? '',
+    id: raw.idAppointment,
+    code: raw.receiptCode,
+    petId: raw.petId,
+    petName: raw.petName,
+    serviceId: raw.serviceId,
+    date: datePart,
+    time: timePart,
+    type: raw.serviceName,
+    status: normalizeStatus(raw.statusName),
+    reason: raw.reason,
+    duenoName: raw.ownerName,
   }
 }
 
+// El backend espera un solo campo: "2026-12-21T11:30:00"
+const toScheduledAt = (date, time) => (date && time ? `${date}T${time}:00` : null)
+
 // Formulario -> cuerpo del POST. El dueño NO se envía: sale del token (B3).
 const toRequest = (data) => ({
-  petId: Number(data.petId ?? data.mascotaId),
+  petId: data.petId ?? data.mascotaId, // <-- QUITA EL Number()
   serviceId: data.serviceId ?? null,
   type: data.type ?? data.tipo,
-  date: data.date ?? data.fecha,
-  time: data.time ?? data.hora,
+  scheduledAt: toScheduledAt(data.date ?? data.fecha, data.time ?? data.hora),
   reason: data.reason ?? data.motivo ?? '',
 })
 
@@ -107,7 +120,7 @@ export const getAvailability = async (serviceId, date) => {
 
 export const bookAppointment = async (data) => {
   const body = toRequest(data)
-  if (!body.petId || !body.date || !body.time || !body.type) {
+  if (!body.petId || !body.scheduledAt || !body.type) {
     return { ok: false, error: 'Completa todos los campos' }
   }
   try {
@@ -137,6 +150,5 @@ export const cancelAppointment = (id) =>
 
 export const rescheduleAppointment = (id, newDate, newTime) =>
   patchAppointment(`/appointments/${id}/reschedule`, {
-    date: newDate,
-    time: newTime,
+    scheduledAt: toScheduledAt(newDate, newTime),
   })

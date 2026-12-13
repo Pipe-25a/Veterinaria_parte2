@@ -70,7 +70,7 @@ export function App() {
         <Route
           path="/vet/*"
           element={
-            <ProtectedRoute roles={['vet']}>
+            <ProtectedRoute roles={['vet', 'recepcionista']}>
               <VetDashboard />
             </ProtectedRoute>
           }

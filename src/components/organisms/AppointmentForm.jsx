@@ -6,12 +6,12 @@ import { validationAppointment } from '../../utils/validationAppointment'
 import { getServices } from '../../services/catalogService'
 
 const SPECIES = [
-    { value: 'dog', label: 'Perro' },
-    { value: 'cat', label: 'Gato' },
-    { value: 'rabbit', label: 'Conejo' },
-    { value: 'bird', label: 'Ave' },
-    { value: 'turtle', label: 'Tortuga' },
-    { value: 'others', label: 'Otros' },
+    { value: 'Perro', label: 'Perro' },
+    { value: 'Gato', label: 'Gato' },
+    { value: 'Conejo', label: 'Conejo' },
+    { value: 'Ave', label: 'Ave' },
+    { value: 'Tortuga', label: 'Tortuga' },
+    { value: 'Otros', label: 'Otros' },
 ]
 
 export function AppointmentForm(props) {

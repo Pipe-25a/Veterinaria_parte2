@@ -91,8 +91,7 @@ describe('vetService', () => {
         })
         expect(api.post).toHaveBeenCalledWith('/attentions', {
             petId: 7,
-            type: 'Vacunación',
-            date: '2026-10-25',
+            observations: 'Vacunación',
             diagnosis: 'Control',
             treatment: '',
         })
@@ -122,8 +121,7 @@ describe('vetService', () => {
         })
         expect(api.put).toHaveBeenCalledWith('/attentions/22', {
             petId: 7,
-            type: 'Consulta',
-            date: '2026-10-25',
+            observations: 'Consulta',
             diagnosis: '',
             treatment: '',
         })
