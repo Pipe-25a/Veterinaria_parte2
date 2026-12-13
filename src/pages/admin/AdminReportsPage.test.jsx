@@ -22,14 +22,14 @@ describe('AdminReportsPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Reportes de la clínica' })).toBeInTheDocument()
     expect(await screen.findByText('Diciembre 2026')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'pending' } })
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'PENDIENTE' } })
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }))
 
     await waitFor(() => {
       expect(mocks.getAttentionsByPeriod).toHaveBeenLastCalledWith({
         startDate: '',
         endDate: '',
-        status: 'pending',
+        status: 'PENDIENTE',
       })
     })
   })

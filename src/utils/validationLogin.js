@@ -1,12 +1,13 @@
-import { validateEmail, validatePassword } from './rules';
+export function validationLogin({ identifier, email, password }) {
+    const errors = {}
+    const loginIdentifier = identifier ?? email
 
-export function validationLogin({ email, password }) {
-    const errors = {};
-    const emailError = validateEmail(email);
-    const passwordError = validatePassword(password);
-
-    if (emailError) errors.email = emailError;
-    if (passwordError) errors.password = passwordError;
+    if (!loginIdentifier?.trim()) {
+        errors.identifier = 'El usuario o correo electrónico es obligatorio'
+    }
+    if (!password) {
+        errors.password = 'La contraseña es obligatoria'
+    }
 
     return {
         errors,

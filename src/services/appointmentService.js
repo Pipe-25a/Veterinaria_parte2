@@ -7,14 +7,6 @@ export const APPOINTMENT_STATUS = {
   CANCELLED: 'cancelled',
 }
 
-// Compatibilidad con código previo
-export const ESTADOS = {
-  PENDIENTE: 'pending',
-  CONFIRMADA: 'confirmed',
-  REAGENDADA: 'rescheduled',
-  CANCELADA: 'cancelled',
-}
-
 const STATUS_MAP = {
   pendiente: APPOINTMENT_STATUS.PENDING,
   confirmada: APPOINTMENT_STATUS.CONFIRMED,
@@ -29,6 +21,11 @@ const normalizeStatus = (status) => {
     ? key
     : APPOINTMENT_STATUS.PENDING
 }
+
+export const getFriendlyAppointmentError = (result) =>
+  result.status === 409
+    ? 'Ese horario ya está ocupado. Elige otro horario.'
+    : result.error
 
 // Respuesta del backend -> forma que usan las páginas.
 // Si los nombres de campos del backend difieren, se ajusta SOLO aquí.
@@ -64,11 +61,11 @@ const toScheduledAt = (date, time) => (date && time ? `${date}T${time}:00` : nul
 
 // Formulario -> cuerpo del POST. El dueño NO se envía: sale del token (B3).
 const toRequest = (data) => ({
-  petId: data.petId ?? data.mascotaId, // <-- QUITA EL Number()
+  petId: data.petId,
   serviceId: data.serviceId ?? null,
-  type: data.type ?? data.tipo,
-  scheduledAt: toScheduledAt(data.date ?? data.fecha, data.time ?? data.hora),
-  reason: data.reason ?? data.motivo ?? '',
+  type: data.type,
+  scheduledAt: toScheduledAt(data.date, data.time),
+  reason: data.reason ?? '',
 })
 
 // Todas devuelven { ok, ... } igual que antes, pero ahora son async.
@@ -97,16 +94,6 @@ export const getAllAppointments = async () => {
   return { ok: true, appointments: sorted }
 }
 
-export const getAppointmentById = async (id) => {
-  try {
-    const { data } = await api.get(`/appointments/${id}`)
-    const appointment = normalizeAppointment(data)
-    return { ok: true, appointment, cita: appointment }
-  } catch (error) {
-    return fail(error)
-  }
-}
-
 export const getAvailability = async (serviceId, date) => {
   try {
     const { data } = await api.get('/appointments/availability', {
@@ -126,7 +113,7 @@ export const bookAppointment = async (data) => {
   try {
     const { data: created } = await api.post('/appointments', body)
     const appointment = normalizeAppointment(created)
-    return { ok: true, appointment, cita: appointment }
+    return { ok: true, appointment }
   } catch (error) {
     return fail(error) // el 409 llega aquí con el mensaje del backend
   }
@@ -136,7 +123,7 @@ const patchAppointment = async (path, body) => {
   try {
     const { data } = await api.patch(path, body)
     const appointment = normalizeAppointment(data)
-    return { ok: true, appointment, cita: appointment }
+    return { ok: true, appointment }
   } catch (error) {
     return fail(error)
   }

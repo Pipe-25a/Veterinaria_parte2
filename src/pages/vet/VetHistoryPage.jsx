@@ -12,7 +12,6 @@ import { Alert } from 'react-bootstrap'
 const INITIAL_FORM = {
     petId: '',
     type: '',
-    date: '',
     diagnosis: '',
     treatment: '',
 }
@@ -33,13 +32,12 @@ export function VetHistoryPage(props) {
     const [formData, setFormData] = useState(INITIAL_FORM)
     const [errors, setErrors] = useState({})
     const [message, setMessage] = useState({ text: '', type: '' })
-    const [error, setError] = useState('')
+    const [historyError, setHistoryError] = useState('')
+    const [formError, setFormError] = useState('')
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
 
     const loadData = useCallback(async () => {
-        setLoading(true)
-        setError('')
         const [historyResult, petsResult] = await Promise.all([
             getVetHistory(),
             getVetRecords(),
@@ -48,11 +46,12 @@ export function VetHistoryPage(props) {
         if (!historyResult.ok || !petsResult.ok) {
             setHistory([])
             setPets([])
-            setError(historyResult.error || petsResult.error)
+            setHistoryError(historyResult.error || petsResult.error)
             setLoading(false)
             return false
         }
 
+        setHistoryError('')
         const petsById = new Map(
             petsResult.records.map((pet) => [String(pet.id), pet]),
         )
@@ -71,7 +70,13 @@ export function VetHistoryPage(props) {
     }, [])
 
     useEffect(() => {
-        loadData()
+        let active = true
+        queueMicrotask(() => {
+            if (active) loadData()
+        })
+        return () => {
+            active = false
+        }
     }, [loadData])
 
     const handleChange = (event) => {
@@ -81,7 +86,7 @@ export function VetHistoryPage(props) {
             ...previous,
             [name === 'petId' ? 'pet' : name]: '',
         }))
-        setError('')
+        setFormError('')
         setMessage({ text: '', type: '' })
     }
 
@@ -92,7 +97,7 @@ export function VetHistoryPage(props) {
             pet: selectedPet?.pet,
             species: selectedPet?.species,
             type: formData.type,
-            date: formData.date,
+            diagnosis: formData.diagnosis,
         })
         setErrors(validationErrors)
         if (!isValid || !selectedPet) {
@@ -106,17 +111,16 @@ export function VetHistoryPage(props) {
         }
 
         setSaving(true)
-        setError('')
+        setFormError('')
         setMessage({ text: '', type: '' })
         const result = await createVetHistory({
             petId: selectedPet.id,
             type: formData.type,
-            date: formData.date,
             diagnosis: formData.diagnosis,
             treatment: formData.treatment,
         })
         if (!result.ok) {
-            setError(result.error)
+            setFormError(result.error)
             setSaving(false)
             return
         }
@@ -141,10 +145,11 @@ export function VetHistoryPage(props) {
             <div className="card shadow-sm mb-4">
                 <div className="card-body">
                     <h2 className="h5 card-title mb-3">Registrar atención</h2>
-                    {error && <Alert variant="danger" role="alert">{error}</Alert>}
+                    {formError && <Alert variant="danger" role="alert">{formError}</Alert>}
                     {message.text && <Alert variant={message.type} role="alert">{message.text}</Alert>}
 
                     <form onSubmit={handleSubmit} noValidate>
+                        <p className="text-muted">La fecha de registro se asigna automáticamente.</p>
                         <div className="row">
                             <div className="col-md-6">
                                 <FormField
@@ -178,22 +183,14 @@ export function VetHistoryPage(props) {
                         </div>
 
                         <FormField
-                            id="date"
-                            label="Fecha"
-                            type="date"
-                            value={formData.date}
-                            onChange={handleChange}
-                            error={errors.date}
-                            required
-                            disabled={saving}
-                        />
-                        <FormField
                             id="diagnosis"
                             label="Diagnóstico"
                             as="textarea"
                             rows={3}
                             value={formData.diagnosis}
                             onChange={handleChange}
+                            error={errors.diagnosis}
+                            required
                             disabled={saving}
                         />
                         <FormField
@@ -217,7 +214,8 @@ export function VetHistoryPage(props) {
                 <div className="card-body">
                     <h2 className="h5 card-title mb-3">Historial de atenciones</h2>
                     {loading && <p role="status">Cargando historial clínico...</p>}
-                    {!loading && !error && (
+                    {historyError && <Alert variant="danger" role="alert">{historyError}</Alert>}
+                    {!loading && !historyError && (
                         <Table
                             columns={COLUMNS}
                             rows={history}

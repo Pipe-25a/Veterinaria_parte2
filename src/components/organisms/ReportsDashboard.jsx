@@ -6,6 +6,7 @@ import {
     getAttentionsByStatus,
     getNewPatients,
 } from '../../services/reportService'
+import { formatDate } from '../../utils/formatDate'
 
 const EMPTY_REPORTS = {
     period: [],
@@ -27,7 +28,7 @@ const STATUS_COLUMNS = [
 const PATIENT_COLUMNS = [
     { key: 'name', header: 'Paciente' },
     { key: 'species', header: 'Especie' },
-    { key: 'date', header: 'Fecha de registro' },
+    { key: 'date', header: 'Fecha de registro', render: (value) => formatDate(value) },
 ]
 
 export function ReportsDashboard({ title, subtitle }) {
@@ -92,6 +93,9 @@ export function ReportsDashboard({ title, subtitle }) {
             <PageHeader title={title} subtitle={subtitle} />
 
             <form className="card card-body mb-4" onSubmit={handleSubmit}>
+                <p className="form-text">
+                    Si no seleccionas fechas, los reportes muestran los últimos 30 días.
+                </p>
                 <div className="row g-3 align-items-end">
                     <div className="col-md-3">
                         <label htmlFor="report-start-date" className="form-label">Desde</label>

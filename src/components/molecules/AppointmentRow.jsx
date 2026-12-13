@@ -6,16 +6,16 @@ import { formatDate } from '../../utils/formatDate'
 
 export function AppointmentRow(props) {
     const appointment = props.appointment
-    const pet = props.pet ?? props.mascota
-    const status = appointment?.status ?? appointment?.estado
+    const pet = props.pet
+    const status = appointment?.status
 
     // Si el estado está cerrado, no mostramos acciones
     const isClosed = status === 'cancelled' || status === 'cancelada'
     const isConfirmed = status === 'confirmed' || status === 'confirmada'
 
     // Datos de la mascota
-    const petName = pet?.name ?? pet?.nombre ?? appointment?.petName ?? '—'
-    const petSpecies = pet?.species ?? pet?.especie ?? appointment?.petSpecies
+    const petName = pet?.name ?? appointment?.petName ?? '—'
+    const petSpecies = pet?.species ?? appointment?.petSpecies
 
     return (
         <tr>
@@ -28,7 +28,7 @@ export function AppointmentRow(props) {
             </TableCell>
 
             <TableCell>
-                {appointment?.type ?? appointment?.tipo}
+                {appointment?.type}
                 {appointment?.code && (
                     <div className="small text-body-secondary">
                         Comprobante: {appointment.code}
@@ -37,7 +37,7 @@ export function AppointmentRow(props) {
             </TableCell>
 
             <TableCell>
-                {formatDate(appointment?.date ?? appointment?.fecha)} {appointment?.time ?? appointment?.hora}
+                {formatDate(appointment?.date)} {appointment?.time}
             </TableCell>
 
             <TableCell>

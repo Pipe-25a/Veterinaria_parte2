@@ -4,7 +4,6 @@ import {
     createVetHistory,
     getVetHistory,
     getVetRecords,
-    updateVetHistory,
 } from './vetService'
 
 vi.mock('./api', async (importOriginal) => {
@@ -14,7 +13,6 @@ vi.mock('./api', async (importOriginal) => {
         api: {
             get: vi.fn(),
             post: vi.fn(),
-            put: vi.fn(),
         },
     }
 })
@@ -76,7 +74,6 @@ describe('vetService', () => {
         await expect(createVetHistory({
             petId: 7,
             type: 'Vacunación',
-            date: '2026-10-25',
             diagnosis: '  Control  ',
             treatment: '',
             dueno: 'No enviar',
@@ -97,40 +94,10 @@ describe('vetService', () => {
         })
     })
 
-    it('actualiza una atención usando su identificador', async () => {
-        api.put.mockResolvedValueOnce({
-            data: {
-                id: 22,
-                petId: 7,
-                type: 'Consulta',
-                date: '2026-10-25',
-            },
-        })
-
-        await expect(updateVetHistory(22, {
-            petId: 7,
-            type: 'Consulta',
-            date: '2026-10-25',
-        })).resolves.toMatchObject({
-            ok: true,
-            attention: {
-                id: 22,
-                petId: 7,
-                type: 'Consulta',
-            },
-        })
-        expect(api.put).toHaveBeenCalledWith('/attentions/22', {
-            petId: 7,
-            observations: 'Consulta',
-            diagnosis: '',
-            treatment: '',
-        })
-    })
-
     it('enriquece las fichas de mascotas con su atención más reciente', async () => {
         api.get
             .mockResolvedValueOnce({
-                data: [{ id: 7, name: 'Rex', species: 'Perro', breed: 'Mestizo' }],
+                data: [{ idPet: 7, name: 'Rex', species: 'Perro', breed: 'Mestizo' }],
             })
             .mockResolvedValueOnce({
                 data: [

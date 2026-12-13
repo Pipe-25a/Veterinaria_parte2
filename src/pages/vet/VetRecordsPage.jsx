@@ -22,7 +22,7 @@ const COLUMNS = [
         render: (attention) => attention?.date ? formatDate(attention.date) : 'Sin atenciones',
     },
     {
-        key: 'lastAttention',
+        key: 'lastAttentionDiagnosis',
         header: 'Diagnóstico reciente',
         render: (attention) => attention?.diagnosis || '—',
     },
@@ -35,8 +35,6 @@ export function VetRecordsPage(props) {
     const [error, setError] = useState('')
 
     const loadRecords = useCallback(async () => {
-        setLoading(true)
-        setError('')
         const result = await getVetRecords()
         if (!result.ok) {
             setRecords([])
@@ -51,7 +49,13 @@ export function VetRecordsPage(props) {
     }, [])
 
     useEffect(() => {
-        loadRecords()
+        let active = true
+        queueMicrotask(() => {
+            if (active) loadRecords()
+        })
+        return () => {
+            active = false
+        }
     }, [loadRecords])
 
     return (

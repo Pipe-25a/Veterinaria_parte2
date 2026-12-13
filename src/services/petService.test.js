@@ -16,9 +16,9 @@ beforeEach(() => {
 })
 
 describe('petService', () => {
-  it('lista las mascotas y normaliza campos en español', async () => {
+  it('lista las mascotas y normaliza los campos del backend', async () => {
     api.get.mockResolvedValue({
-      data: [{ id: 1, nombre: 'Firulais', especie: 'Perro', raza: 'Mestizo', edad: 3 }],
+      data: [{ idPet: 1, name: 'Firulais', species: 'Perro', breed: 'Mestizo', age: 3 }],
     })
     const result = await getMyPets()
     expect(api.get).toHaveBeenCalledWith('/pets')

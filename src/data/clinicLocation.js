@@ -1,4 +1,4 @@
-export const CLINIC_ADDRESS = 'Plaza de los Héroes, Rancagua, Chile' // Dirección de ejemplo: cambiar por la de la clínica
+export const CLINIC_ADDRESS = 'Alcazar 511, 2820000 Rancagua, Chile'
 
 export const getContactItems = (items) => {
     const contactItems = items.filter((item) => item.id !== 'address')

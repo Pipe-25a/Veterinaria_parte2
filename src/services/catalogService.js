@@ -1,6 +1,5 @@
 import { api, obtenerMensajeError } from './api'
 
-// TODO(confirmar backend): verificar /medications y los campos/verbos REST del catálogo.
 const catalogEndpoints = () => ({
   services: '/services',
   categories: '/service-categories',

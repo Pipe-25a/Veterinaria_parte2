@@ -1,24 +1,37 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Modal } from 'react-bootstrap'
 import { FormField } from './FormField'
 import { Button } from '../atoms/Button'
 
 export function RescheduleModal({ show, onHide, onConfirm, appointment }) {
-    const [date, setDate] = useState('')
-    const [time, setTime] = useState('')
+    const [date, setDate] = useState(appointment?.date ?? '')
+    const [time, setTime] = useState(appointment?.time ?? '')
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState('')
+    const today = new Date()
+    today.setMinutes(today.getMinutes() - today.getTimezoneOffset())
+    const minDate = today.toISOString().slice(0, 10)
 
-    // Cuando se abre el modal, precargamos la fecha y hora actual de la cita
-    useEffect(() => {
-        if (show && appointment) {
-            setDate(appointment.date || '')
-            setTime(appointment.time || '')
-        }
-    }, [show, appointment])
-
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault()
-        if (!date || !time) return
-        onConfirm(appointment.id, date, time)
+        if (loading) return
+        if (!date || !time) {
+            setError('Selecciona una fecha y una hora.')
+            return
+        }
+        if (date < minDate) {
+            setError('La fecha no puede estar en el pasado.')
+            return
+        }
+
+        setError('')
+        setLoading(true)
+        try {
+            const result = await onConfirm(appointment.id, date, time)
+            if (!result?.ok && result?.error) setError(result.error)
+        } finally {
+            setLoading(false)
+        }
     }
 
     return (
@@ -28,6 +41,7 @@ export function RescheduleModal({ show, onHide, onConfirm, appointment }) {
             </Modal.Header>
             <form onSubmit={handleSubmit}>
                 <Modal.Body>
+                    {error && <div className="alert alert-danger" role="alert">{error}</div>}
                     <p className="text-muted mb-3">
                         Selecciona la nueva fecha y hora para la cita de <strong>{appointment?.petName}</strong>.
                     </p>
@@ -35,8 +49,12 @@ export function RescheduleModal({ show, onHide, onConfirm, appointment }) {
                         id="reschedule-date"
                         label="Nueva fecha"
                         type="date"
+                        min={minDate}
                         value={date}
-                        onChange={(e) => setDate(e.target.value)}
+                        onChange={(e) => {
+                            setDate(e.target.value)
+                            setError('')
+                        }}
                         required
                     />
                     <FormField
@@ -44,16 +62,19 @@ export function RescheduleModal({ show, onHide, onConfirm, appointment }) {
                         label="Nueva hora"
                         type="time"
                         value={time}
-                        onChange={(e) => setTime(e.target.value)}
+                        onChange={(e) => {
+                            setTime(e.target.value)
+                            setError('')
+                        }}
                         required
                     />
                 </Modal.Body>
                 <Modal.Footer>
-                    <Button variant="secondary" onClick={onHide}>
+                    <Button variant="secondary" onClick={onHide} disabled={loading}>
                         Cancelar
                     </Button>
-                    <Button type="submit" variant="primary">
-                        Guardar Cambios
+                    <Button type="submit" variant="primary" disabled={loading}>
+                        {loading ? 'Guardando...' : 'Guardar Cambios'}
                     </Button>
                 </Modal.Footer>
             </form>

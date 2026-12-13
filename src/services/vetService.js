@@ -3,8 +3,6 @@ import { api, obtenerMensajeError } from './api'
 const PETS_ENDPOINT = '/pets'
 const ATTENTIONS_ENDPOINT = '/attentions'
 
-// TODO(confirmar backend): historial = GET/POST/PUT /attentions; fichas = GET /pets enriquecido por petId.
-// TODO(confirmar backend): confirmar campos de Pet/Attention y la ruta PUT /attentions/{id}.
 export const normalizeAttention = (raw) => {
     if (!raw || typeof raw !== 'object') return null
 
@@ -45,9 +43,9 @@ export const normalizeVetRecord = (raw, lastAttention = null) => {
     }
 }
 
-const toAttentionRequest = ({ petId, type, diagnosis = '', treatment = '' }) => ({
+const toAttentionRequest = ({ petId, type, diagnosis, treatment = '' }) => ({
     petId,
-    observations: type, // el backend no tiene campo "tipo"
+    observations: type,
     diagnosis: diagnosis.trim(),
     treatment: treatment.trim(),
 })
@@ -90,18 +88,6 @@ export const createVetHistory = async (attention) => {
     }
 }
 
-export const updateVetHistory = async (id, attention) => {
-    try {
-        const { data } = await api.put(
-            `${ATTENTIONS_ENDPOINT}/${id}`,
-            toAttentionRequest(attention),
-        )
-        return { ok: true, attention: normalizeAttention(data) }
-    } catch (error) {
-        return fail(error)
-    }
-}
-
 export const getVetRecords = async () => {
     try {
         const [petsResponse, attentionsResponse] = await Promise.all([
@@ -129,7 +115,7 @@ export const getVetRecords = async () => {
             records: petsResponse.data
                 .map((pet) => normalizeVetRecord(
                     pet,
-                    latestByPet.get(String(pet.id)) ?? null,
+                    latestByPet.get(String(pet.idPet ?? pet.id)) ?? null,
                 ))
                 .filter(Boolean),
         }

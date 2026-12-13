@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
     navigate: vi.fn(),
 }))
 
-vi.mock('../../context/AuthContext', () => ({
+vi.mock('../../context/useAuth', () => ({
     useAuth: () => ({ login: mocks.login, loading: false }),
 }))
 
@@ -21,8 +21,8 @@ beforeEach(() => {
 })
 
 const enterCredentials = () => {
-    fireEvent.change(screen.getByLabelText('Correo electrónico'), {
-        target: { value: 'ana@example.com' },
+    fireEvent.change(screen.getByLabelText('Usuario o correo electrónico'), {
+        target: { value: 'ana' },
     })
     fireEvent.change(screen.getByLabelText('Contraseña'), {
         target: { value: 'password123' },
@@ -35,7 +35,7 @@ describe('LoginForm', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Iniciar Sesión' }))
 
-        expect(screen.getByText('El correo electrónico es obligatorio')).toBeInTheDocument()
+        expect(screen.getByText('El usuario o correo electrónico es obligatorio')).toBeInTheDocument()
         expect(screen.getByText('La contraseña es obligatoria')).toBeInTheDocument()
         expect(mocks.login).not.toHaveBeenCalled()
     })
@@ -49,7 +49,7 @@ describe('LoginForm', () => {
 
         await screen.findByText('Credenciales inválidas')
         expect(mocks.login).toHaveBeenCalledWith({
-            email: 'ana@example.com',
+            identifier: 'ana',
             password: 'password123',
         })
         expect(mocks.navigate).not.toHaveBeenCalled()
@@ -63,5 +63,25 @@ describe('LoginForm', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Iniciar Sesión' }))
 
         await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith('/'))
+    })
+
+    it('permite iniciar sesión con usuario y contraseña corta', async () => {
+        mocks.login.mockResolvedValue({ ok: true, user: { id: 1 } })
+        render(<LoginForm />)
+        fireEvent.change(screen.getByLabelText('Usuario o correo electrónico'), {
+            target: { value: 'admin' },
+        })
+        fireEvent.change(screen.getByLabelText('Contraseña'), {
+            target: { value: '123' },
+        })
+
+        fireEvent.click(screen.getByRole('button', { name: 'Iniciar Sesión' }))
+
+        await waitFor(() => {
+            expect(mocks.login).toHaveBeenCalledWith({
+                identifier: 'admin',
+                password: '123',
+            })
+        })
     })
 })

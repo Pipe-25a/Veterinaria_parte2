@@ -104,7 +104,13 @@ export function AdminCatalogPage() {
     }, [])
 
     useEffect(() => {
-        refreshCatalog()
+        let active = true
+        queueMicrotask(() => {
+            if (active) refreshCatalog()
+        })
+        return () => {
+            active = false
+        }
     }, [refreshCatalog])
 
     const runMutation = async (action, message) => {
@@ -206,7 +212,6 @@ export function AdminCatalogPage() {
                         fields={categoryFields}
                         actions={['create', 'edit', 'delete']}
                         labels={{ create: 'Crear Categoría', edit: 'Actualizar Categoría' }}
-                        error={error}
                         onCreate={(data) => runMutation(
                             () => createServiceCategory(data),
                             'Categoría creada.',
@@ -228,7 +233,6 @@ export function AdminCatalogPage() {
                         fields={serviceFields}
                         actions={['create', 'edit', 'delete']}
                         labels={{ create: 'Crear Servicio', edit: 'Actualizar Servicio' }}
-                        error={error}
                         onCreate={(data) => runMutation(
                             () => createService(data),
                             'Servicio creado.',
@@ -250,7 +254,6 @@ export function AdminCatalogPage() {
                         fields={medicationFields}
                         actions={['create', 'edit', 'delete']}
                         labels={{ create: 'Crear Medicamento', edit: 'Actualizar Medicamento' }}
-                        error={medicationError}
                         onCreate={(data) => runMedicationMutation(
                             () => createMedication(data),
                             'Medicamento creado.',

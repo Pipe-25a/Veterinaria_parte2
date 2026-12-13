@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AuthContext } from './AuthContextBase'
 import {
   api,
   clearToken,
@@ -11,7 +12,6 @@ import {
 import { loginRequest, registerRequest } from '../services/authService'
 import { normalizeRole } from '../data/roles'
 
-const AuthContext = createContext(null)
 const USER_KEY = 'auth_user'
 
 const loadSession = () => {
@@ -51,10 +51,10 @@ export function AuthProvider({ children }) {
     return frontendUser
   }, [])
 
-  const login = useCallback(async ({ email, password }) => {
+  const login = useCallback(async ({ identifier, email, password }) => {
     setLoading(true)
     try {
-      const authResponse = await loginRequest({ identifier: email, password })
+      const authResponse = await loginRequest({ identifier: identifier ?? email, password })
       const frontendUser = persist(authResponse)
       return { ok: true, user: frontendUser }
     } catch (error) {
@@ -97,5 +97,3 @@ export function AuthProvider({ children }) {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
-
-export const useAuth = () => useContext(AuthContext)

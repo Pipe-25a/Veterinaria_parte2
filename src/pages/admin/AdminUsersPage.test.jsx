@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AdminUsersPage } from './AdminUsersPage'
@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   createUser: vi.fn(),
   updateUser: vi.fn(),
   deactivateUser: vi.fn(),
+  reactivateUser: vi.fn(),
 }))
 
 vi.mock('../../services/userService', () => mocks)
@@ -30,6 +31,7 @@ describe('AdminUsersPage', () => {
     mocks.createUser.mockResolvedValue({})
     mocks.updateUser.mockResolvedValue({})
     mocks.deactivateUser.mockResolvedValue({})
+    mocks.reactivateUser.mockResolvedValue({})
   })
 
   it('muestra la carga y los usuarios con su rol', async () => {
@@ -44,6 +46,21 @@ describe('AdminUsersPage', () => {
 
     expect(await screen.findByText('ana')).toBeInTheDocument()
     expect(screen.getByText('ADMIN')).toBeInTheDocument()
+  })
+
+  it('mantiene el modal montado mientras termina la carga inicial', async () => {
+    let resolveUsers
+    mocks.getAllUsers.mockReturnValueOnce(new Promise((resolve) => {
+      resolveUsers = resolve
+    }))
+    render(<AdminUsersPage />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Crear Usuario' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    resolveUsers([user])
+
+    expect(await screen.findByText('ana')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
   it('muestra un error de API al cargar usuarios', async () => {
@@ -72,5 +89,21 @@ describe('AdminUsersPage', () => {
       password: 'password-123',
       roleId: 'role-1',
     })
+  })
+
+  it('muestra usuarios inactivos y permite reactivarlos', async () => {
+    const inactiveUser = { ...user, idUser: 'user-2', username: 'inactiva', active: false }
+    mocks.getAllUsers
+      .mockResolvedValueOnce([user, inactiveUser])
+      .mockResolvedValueOnce([user, { ...inactiveUser, active: true }])
+
+    render(<AdminUsersPage />)
+
+    expect(await screen.findByText('inactiva')).toBeInTheDocument()
+    const row = screen.getByRole('row', { name: /inactiva/ })
+    expect(row).toHaveTextContent('Inactivo')
+    await userEvent.click(within(row).getByRole('button', { name: 'Reactivar' }))
+
+    await waitFor(() => expect(mocks.reactivateUser).toHaveBeenCalledWith('user-2'))
   })
 })

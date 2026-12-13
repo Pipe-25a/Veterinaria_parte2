@@ -16,6 +16,7 @@ import {
   confirmAppointment,
   cancelAppointment,
   rescheduleAppointment,
+  getFriendlyAppointmentError,
   APPOINTMENT_STATUS,
 } from './appointmentService'
 
@@ -31,6 +32,13 @@ beforeEach(() => {
 })
 
 describe('appointmentService', () => {
+  it('muestra un mensaje específico cuando el horario está ocupado', () => {
+    expect(getFriendlyAppointmentError({ status: 409, error: 'Conflicto' }))
+      .toBe('Ese horario ya está ocupado. Elige otro horario.')
+    expect(getFriendlyAppointmentError({ status: 400, error: 'Error de validación' }))
+      .toBe('Error de validación')
+  })
+
   it('lista las citas y normaliza el estado', async () => {
     api.get.mockResolvedValue({
       data: [{ idAppointment: 1, petId: 1, scheduledAt: '2026-12-20T10:00:00', statusName: 'PENDIENTE' }],

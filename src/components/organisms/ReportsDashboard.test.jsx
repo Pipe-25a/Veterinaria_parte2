@@ -28,8 +28,10 @@ describe('ReportsDashboard', () => {
     render(<ReportsDashboard title="Reportes" subtitle="Resumen" />)
 
     expect(screen.getByRole('status')).toHaveTextContent('Cargando reportes...')
+    expect(screen.getByText('Si no seleccionas fechas, los reportes muestran los últimos 30 días.')).toBeInTheDocument()
     expect(await screen.findByText('Diciembre 2026')).toBeInTheDocument()
     expect(screen.getByText('Luna')).toBeInTheDocument()
+    expect(screen.getByText('01-12-2026')).toBeInTheDocument()
   })
 
   it('muestra el error devuelto por un reporte', async () => {

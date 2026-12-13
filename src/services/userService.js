@@ -30,3 +30,8 @@ export async function deactivateUser(id) {
   const { data } = await api.patch(`/users/${id}/desactivar`)
   return data
 }
+
+export async function reactivateUser(id) {
+  const { data } = await api.patch(`/users/${id}/reactivar`)
+  return data
+}

@@ -6,13 +6,16 @@ import { MemoryRouter } from 'react-router-dom'
 import { bookAppointment } from '../services/appointmentService'
 import { getServices } from '../services/catalogService'
 
+const petMocks = vi.hoisted(() => ({
+    getMyPets: vi.fn(),
+}))
+
 // Mocks
-vi.mock('../context/AuthContext', () => ({
+vi.mock('../context/useAuth', () => ({
     useAuth: () => ({ user: { email: 'test@correo.com', name: 'Test' } }),
 }))
 vi.mock('../services/petService', () => ({
-    getMyPets: vi.fn(async () => ({ ok: true, pets: [] })), // sin mascotas
-    addPet: vi.fn(async () => ({ ok: true, pet: { id: 99, name: 'Firulais' } })),
+    getMyPets: petMocks.getMyPets,
 }))
 vi.mock('../services/catalogService', () => ({
     getServices: vi.fn(async () => ({
@@ -44,9 +47,13 @@ const fillAndSubmit = async () => {
 describe('AppointmentPage', () => {
     beforeEach(() => {
         vi.clearAllMocks()
+        petMocks.getMyPets.mockResolvedValue({
+            ok: true,
+            pets: [{ id: 99, name: 'Firulais', species: 'dog' }],
+        })
     })
 
-    it('crea mascota y agenda la cita correctamente', async () => {
+    it('usa la mascota registrada y agenda la cita correctamente', async () => {
         render(<MemoryRouter><AppointmentPage /></MemoryRouter>)
 
         await fillAndSubmit()
@@ -59,6 +66,32 @@ describe('AppointmentPage', () => {
         expect(bookAppointment).toHaveBeenCalledWith(
             expect.objectContaining({ serviceId: 12, type: 'Control' }),
         )
+    })
+
+    it('no crea una mascota automáticamente si no existe', async () => {
+        petMocks.getMyPets.mockResolvedValueOnce({ ok: true, pets: [] })
+        render(<MemoryRouter><AppointmentPage /></MemoryRouter>)
+
+        await fillAndSubmit()
+
+        expect(await screen.findByText(/Regístrala primero en Mis Mascotas/)).toBeInTheDocument()
+        expect(bookAppointment).not.toHaveBeenCalled()
+    })
+
+    it('no agenda una mascota ambigua con nombre y especie repetidos', async () => {
+        petMocks.getMyPets.mockResolvedValueOnce({
+            ok: true,
+            pets: [
+                { id: 99, name: 'Firulais', species: 'dog' },
+                { id: 100, name: 'firulais', species: 'Perro' },
+            ],
+        })
+        render(<MemoryRouter><AppointmentPage /></MemoryRouter>)
+
+        await fillAndSubmit()
+
+        expect(await screen.findByText(/Hay varias mascotas con ese nombre y especie/)).toBeInTheDocument()
+        expect(bookAppointment).not.toHaveBeenCalled()
     })
 
     it('muestra un mensaje claro cuando el horario está ocupado (409)', async () => {

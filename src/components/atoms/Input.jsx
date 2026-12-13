@@ -15,6 +15,7 @@ export function Input(props) {
       id={props.id}
       name={props.name}
       type={type}
+      min={props.min}
       value={props.value}
       onChange={props.onChange}
       onBlur={props.onBlur}

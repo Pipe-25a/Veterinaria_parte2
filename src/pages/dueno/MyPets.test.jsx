@@ -18,7 +18,7 @@ vi.mock('../../services/petService', () => ({
   deletePet: mocks.deletePet,
 }))
 
-vi.mock('../../context/AuthContext', () => ({
+vi.mock('../../context/useAuth', () => ({
   useAuth: () => ({ user: mocks.user }),
 }))
 

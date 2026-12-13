@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
     navigate: vi.fn(),
 }))
 
-vi.mock('../../context/AuthContext', () => ({
+vi.mock('../../context/useAuth', () => ({
     useAuth: () => ({ register: mocks.register, loading: false }),
 }))
 

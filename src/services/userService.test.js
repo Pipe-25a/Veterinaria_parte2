@@ -20,6 +20,7 @@ import {
     createUser,
     updateUser,
     deactivateUser,
+    reactivateUser,
 } from './userService'
 
 beforeEach(() => {
@@ -84,5 +85,11 @@ describe('userService', () => {
             password: 'secret',
             roleId: 2,
         })).rejects.toBe(error)
+    })
+
+    it('reactiva usuarios inactivos', async () => {
+        api.patch.mockResolvedValue({ data: { id: 3, active: true } })
+        await expect(reactivateUser(3)).resolves.toEqual({ id: 3, active: true })
+        expect(api.patch).toHaveBeenCalledWith('/users/3/reactivar')
     })
 })

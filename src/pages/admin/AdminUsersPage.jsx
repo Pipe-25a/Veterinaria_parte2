@@ -2,8 +2,16 @@ import { useEffect, useState } from 'react'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { CatalogTemplate } from '../../components/templates/CatalogTemplate'
 import { CrudSection } from '../../components/organisms/CrudSection'
-import { getAllUsers, getAllRoles, createUser, updateUser, deactivateUser } from '../../services/userService'
+import {
+    getAllUsers,
+    getAllRoles,
+    createUser,
+    updateUser,
+    deactivateUser,
+    reactivateUser,
+} from '../../services/userService'
 import { obtenerMensajeError } from '../../services/api'
+import { validateEmail, validatePassword } from '../../utils/rules'
 
 // Definimos las columnas (incluimos el estado Activo y Rol)
 const COLUMNS = [
@@ -22,15 +30,10 @@ export function AdminUsersPage() {
     const [loading, setLoading] = useState(true)
 
     const loadData = async () => {
-        setLoading(true)
         try {
             const [usersData, rolesData] = await Promise.all([getAllUsers(), getAllRoles()])
 
-            // Filtramos solo los que tienen active === true 
-            const activeUsers = usersData.filter(u => u.active === true)
-
-            // Cruzamos los usuarios activos con los roles para mostrar el nombre del rol
-            const usersWithRoles = activeUsers.map(u => {
+            const usersWithRoles = usersData.map(u => {
                 const roleObj = rolesData.find(r => r.idRole === u.roleId)
                 return {
                     ...u,
@@ -40,6 +43,7 @@ export function AdminUsersPage() {
 
             setUsers(usersWithRoles)
             setRoles(rolesData)
+            setError('')
         } catch (err) {
             setError(obtenerMensajeError(err))
         } finally {
@@ -48,7 +52,13 @@ export function AdminUsersPage() {
     }
 
     useEffect(() => {
-        loadData()
+        let active = true
+        queueMicrotask(() => {
+            if (active) loadData()
+        })
+        return () => {
+            active = false
+        }
     }, [])
 
     // Generamos dinámicamente las opciones del Select de roles
@@ -72,15 +82,12 @@ export function AdminUsersPage() {
     const handleCreate = async (formData) => {
         setError('')
 
-        if (!formData.password || formData.password.length < 8) {
-            setError('La contraseña debe tener al menos 8 caracteres.')
-            return { ok: false }
-        }
-
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(formData.email)) {
-            setError('El correo electrónico no es válido. Ejemplo: usuario@dominio.com')
-            return { ok: false }
+        const passwordError = validatePassword(formData.password)
+        const emailError = validateEmail(formData.email)
+        if (passwordError || emailError) {
+            const message = passwordError || emailError
+            setError(message)
+            return { ok: false, error: message }
         }
 
         // Buscamos el ID del rol CLIENTE por defecto
@@ -106,10 +113,10 @@ export function AdminUsersPage() {
     const handleUpdate = async (id, formData) => {
         setError('')
 
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(formData.email)) {
-            setError('El correo electrónico no es válido. Ejemplo: usuario@dominio.com')
-            return { ok: false }
+        const emailError = validateEmail(formData.email)
+        if (emailError) {
+            setError(emailError)
+            return { ok: false, error: emailError }
         }
 
         // Si por alguna razón el rol viene vacío en la edición, forzamos CLIENTE
@@ -143,27 +150,42 @@ export function AdminUsersPage() {
         }
     }
 
+    const handleReactivate = async (id) => {
+        try {
+            await reactivateUser(id)
+            setError('')
+            await loadData()
+        } catch (err) {
+            setError(obtenerMensajeError(err))
+        }
+    }
+
     return (
         <CatalogTemplate title="Gestión de Usuarios" subtitle="Administra a los usuarios del sistema.">
 
             {error && <div className="alert alert-danger" role="alert">{error}</div>}
-            {loading ? (
-                <p role="status">Cargando usuarios...</p>
-            ) : (
-                <CrudSection
-                    title="Tabla de Usuarios"
-                    columns={COLUMNS}
-                    rows={users}
-                    idKey="idUser"
-                    fields={FIELDS}
-                    actions={['create', 'edit', 'delete']}
-                    labels={{ create: 'Crear Usuario', edit: 'Editar Usuario' }}
-                    onCreate={handleCreate}
-                    onUpdate={handleUpdate}
-                    onDelete={handleDelete}
-                    error={error}
-                />
-            )}
+            {loading && <p role="status">Cargando usuarios...</p>}
+            <CrudSection
+                title="Tabla de Usuarios"
+                columns={COLUMNS}
+                rows={users}
+                idKey="idUser"
+                fields={FIELDS}
+                actions={['create', 'edit', 'delete', 'reactivate']}
+                labels={{
+                    create: 'Crear Usuario',
+                    edit: 'Editar Usuario',
+                    delete: 'Desactivar',
+                    reactivate: 'Reactivar',
+                    deleteConfirmationTitle: 'Desactivar Usuario',
+                    confirmDelete: 'Sí, desactivar',
+                    deleteConfirmationMessage: '¿Estás seguro de que deseas desactivar este usuario?',
+                }}
+                onCreate={handleCreate}
+                onUpdate={handleUpdate}
+                onDelete={handleDelete}
+                onReactivate={handleReactivate}
+            />
         </CatalogTemplate>
     )
 }

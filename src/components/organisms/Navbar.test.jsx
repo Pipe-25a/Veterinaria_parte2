@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
     user: null,
 }))
 
-vi.mock('../../context/AuthContext', () => ({
+vi.mock('../../context/useAuth', () => ({
     useAuth: () => ({ user: mocks.user, logout: mocks.logout }),
 }))
 
@@ -50,7 +50,7 @@ describe('Navbar', () => {
         const menu = document.querySelector('.navbar-collapse')
         expect(menu).not.toHaveClass('show')
 
-        fireEvent.click(screen.getByRole('button', { name: 'Toggle navigation' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }))
         expect(menu).toHaveClass('show')
 
         fireEvent.click(screen.getByRole('button', { name: 'Salir' }))

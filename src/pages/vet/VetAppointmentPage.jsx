@@ -10,14 +10,10 @@ import {
     confirmAppointment,
     rescheduleAppointment,
     cancelAppointment,
+    getFriendlyAppointmentError,
 } from '../../services/appointmentService'
-import { getPetById } from '../../services/petService'
+import { getPets } from '../../services/petService'
 import { usePageTitle } from '../../hooks/usePageTitle'
-
-const friendlyError = (result) =>
-    result.status === 409
-        ? 'Ese horario ya está ocupado. Elige otro horario.'
-        : result.error
 
 export function VetAppointmentPage(props) {
     usePageTitle('Gestión de Citas')
@@ -34,44 +30,46 @@ export function VetAppointmentPage(props) {
     const [selectedApp, setSelectedApp] = useState(null)
 
     const refresh = useCallback(async () => {
-        setLoading(true)
-        const result = await getAllAppointments()
+        const [result, petsResult] = await Promise.all([
+            getAllAppointments(),
+            getPets(),
+        ])
         if (!result.ok) {
-            setAppointments([])
             setError(result.error)
             setLoading(false)
             return false
         }
 
-        const petResults = await Promise.all(result.appointments.map(async (app) => {
-            if (!app.petId) return { appointment: app, pet: null }
-            const petResult = await getPetById(app.petId)
-            if (!petResult.ok) {
-                return {
-                    appointment: app,
-                    pet: { name: app.petName || '—' },
-                    error: petResult.error,
-                }
-            }
-            return { appointment: app, pet: petResult.pet }
-        }))
-
-        setAppointments(petResults.map(({ appointment, pet }) => ({ ...appointment, pet })))
-        const petError = petResults.find((item) => item.error)?.error
-        setError(petError || '')
+        const petsById = new Map(
+            petsResult.ok
+                ? petsResult.pets.map((pet) => [String(pet.id), pet])
+                : [],
+        )
+        setAppointments(result.appointments.map((appointment) => ({
+            ...appointment,
+            pet: petsById.get(String(appointment.petId))
+                ?? (appointment.petName ? { name: appointment.petName } : null),
+        })))
+        setError(petsResult.ok ? '' : `No fue posible cargar las mascotas: ${petsResult.error}`)
         setLoading(false)
-        return !petError
+        return true
     }, [])
 
     useEffect(() => {
-        refresh()
+        let active = true
+        queueMicrotask(() => {
+            if (active) refresh()
+        })
+        return () => {
+            active = false
+        }
     }, [refresh])
 
     const handleConfirm = async (id) => {
         setError('')
         setSuccess('')
         const result = await confirmAppointment(id)
-        if (!result.ok) return setError(friendlyError(result))
+        if (!result.ok) return setError(getFriendlyAppointmentError(result))
         const reloaded = await refresh()
         if (reloaded) setSuccess('Cita confirmada.')
     }
@@ -87,7 +85,7 @@ export function VetAppointmentPage(props) {
             setSuccess('')
             const result = await cancelAppointment(appToCancel)
             if (!result.ok) {
-                setError(friendlyError(result))
+                setError(getFriendlyAppointmentError(result))
             } else {
                 const reloaded = await refresh()
                 if (reloaded) setSuccess('Cita cancelada.')
@@ -107,8 +105,7 @@ export function VetAppointmentPage(props) {
         setSuccess('')
         const result = await rescheduleAppointment(id, newDate, newTime)
         if (!result.ok) {
-            setError(friendlyError(result))
-            return result
+            return { ...result, error: getFriendlyAppointmentError(result) }
         }
 
         setShowReschedule(false)
@@ -205,6 +202,7 @@ export function VetAppointmentPage(props) {
                 confirmText="Sí, cancelar cita"
             />
             <RescheduleModal
+                key={`${selectedApp?.id ?? 'none'}-${showReschedule}`}
                 show={showReschedule}
                 onHide={() => setShowReschedule(false)}
                 onConfirm={handleRescheduleConfirm}

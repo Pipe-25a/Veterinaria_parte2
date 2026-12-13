@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, NavLink, Link } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 import { ROLE_HOME } from '../../data/roles'
 import { Button } from '../atoms/Button'
 
@@ -31,7 +31,7 @@ export function Navbar() {
           className="navbar-toggler"
           type="button"
           onClick={() => setOpen((v) => !v)}
-          aria-label="Toggle navigation"
+          aria-label="Abrir menú"
           aria-expanded={open}
           aria-controls="main-navigation"
         >

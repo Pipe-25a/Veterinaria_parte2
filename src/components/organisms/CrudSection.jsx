@@ -18,12 +18,13 @@ export function CrudSection(props) {
         onCreate,
         onUpdate,
         onDelete,
-        error,
+        onReactivate,
     } = props
 
     const [show, setShow] = useState(false)
     const [formData, setFormData] = useState({})
     const [isEditing, setIsEditing] = useState(false)
+    const [formError, setFormError] = useState('')
 
     // --- ESTADOS PARA EL MODAL DE ELIMINACIÓN ---
     const [showConfirmDelete, setShowConfirmDelete] = useState(false)
@@ -32,21 +33,30 @@ export function CrudSection(props) {
     const canCreate = actions.includes('create') && onCreate
     const canEdit = actions.includes('edit') && onUpdate
     const canDelete = actions.includes('delete') && onDelete
+    const canReactivate = actions.includes('reactivate') && onReactivate
 
     const handleCreate = () => {
         setFormData({})
         setIsEditing(false)
+        setFormError('')
         setShow(true)
     }
 
     const handleEdit = (row) => {
-        setFormData(row)
+        setFormData(Object.fromEntries(
+            Object.entries(row).map(([key, value]) => [
+                key,
+                typeof value === 'boolean' ? String(value) : value,
+            ]),
+        ))
         setIsEditing(true)
+        setFormError('')
         setShow(true)
     }
 
     const handleSubmit = async (e) => {
         e.preventDefault()
+        setFormError('')
 
         // Llamamos a la función del padre y esperamos su respuesta
         let result;
@@ -59,8 +69,9 @@ export function CrudSection(props) {
         // Si el resultado es exitoso, cerramos el modal
         if (result && result.ok) {
             setShow(false)
+        } else if (result?.error) {
+            setFormError(result.error)
         }
-        // Si da error, el modal NO se cierra (el error se muestra en la tabla de fondo)
     }
 
     // --- LÓGICA DE ELIMINACIÓN CON MODAL ---
@@ -79,7 +90,7 @@ export function CrudSection(props) {
 
     const tableColumns = [...columns]
 
-    if (canEdit || canDelete) {
+    if (canEdit || canDelete || canReactivate) {
         tableColumns.push({
             key: 'actions',
             header: 'Acciones',
@@ -90,13 +101,22 @@ export function CrudSection(props) {
                             Editar
                         </Button>
                     )}
-                    {canDelete && (
+                    {canDelete && (!canReactivate || row.active !== false) && (
                         <Button
                             size="sm"
                             variant="outline-danger"
                             onClick={() => handleDeleteClick(row)} // <-- Llama a la nueva función
                         >
-                            Eliminar
+                            {labels.delete ?? 'Eliminar'}
+                        </Button>
+                    )}
+                    {canReactivate && row.active === false && (
+                        <Button
+                            size="sm"
+                            variant="outline-success"
+                            onClick={() => onReactivate(row[idKey])}
+                        >
+                            {labels.reactivate ?? 'Reactivar'}
                         </Button>
                     )}
                 </div>
@@ -124,9 +144,9 @@ export function CrudSection(props) {
                 </Modal.Header>
                 <form onSubmit={handleSubmit}>
                     <Modal.Body>
-                        {error && (
+                        {formError && (
                             <div className="alert alert-danger mb-3" role="alert">
-                                {error}
+                                {formError}
                             </div>
                         )}
                         {fields.map((f) => (
@@ -137,7 +157,7 @@ export function CrudSection(props) {
                                 label={f.label}
                                 type={f.type || 'text'}
                                 options={f.options}
-                                value={formData[f.name] || ''}
+                                value={formData[f.name] ?? ''}
                                 onChange={(e) => setFormData({ ...formData, [e.target.name]: e.target.value })}
                                 required={f.required}
                             />
@@ -155,10 +175,10 @@ export function CrudSection(props) {
                 show={showConfirmDelete}
                 onHide={() => setShowConfirmDelete(false)}
                 onConfirm={handleConfirmDelete}
-                title="Eliminar Registro"
-                message="¿Estás seguro de que deseas eliminar este registro? Esta acción no se puede deshacer."
+                title={labels.deleteConfirmationTitle ?? 'Eliminar Registro'}
+                message={labels.deleteConfirmationMessage ?? '¿Estás seguro de que deseas eliminar este registro? Esta acción no se puede deshacer.'}
                 variant="danger"
-                confirmText="Sí, eliminar"
+                confirmText={labels.confirmDelete ?? 'Sí, eliminar'}
             />
         </div>
     )

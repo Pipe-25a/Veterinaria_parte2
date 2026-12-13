@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   loading: false,
 }))
 
-vi.mock('../context/AuthContext', () => ({
+vi.mock('../context/useAuth', () => ({
   useAuth: () => ({ register: mocks.register, loading: mocks.loading }),
 }))
 

@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   loading: false,
 }))
 
-vi.mock('../context/AuthContext', () => ({
+vi.mock('../context/useAuth', () => ({
   useAuth: () => ({ login: mocks.login, loading: mocks.loading }),
 }))
 
@@ -36,7 +36,7 @@ describe('LoginPage', () => {
     renderPage()
 
     expect(screen.getByRole('heading', { name: /Bienvenido/ })).toBeInTheDocument()
-    expect(screen.getByLabelText(/Correo electrónico/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Usuario o correo electrónico/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Regístrate' })).toHaveAttribute('href', '/register')
   })
 
@@ -51,7 +51,7 @@ describe('LoginPage', () => {
     renderPage()
     await userEvent.click(screen.getByRole('button', { name: 'Iniciar Sesión' }))
 
-    expect(await screen.findByText('El correo electrónico es obligatorio')).toBeInTheDocument()
+    expect(await screen.findByText('El usuario o correo electrónico es obligatorio')).toBeInTheDocument()
     expect(mocks.login).not.toHaveBeenCalled()
   })
 
@@ -61,7 +61,7 @@ describe('LoginPage', () => {
       .mockResolvedValueOnce({ ok: true })
     renderPage()
 
-    await userEvent.type(screen.getByLabelText(/Correo electrónico/), 'ana@example.com')
+    await userEvent.type(screen.getByLabelText(/Usuario o correo electrónico/), 'ana')
     await userEvent.type(screen.getByLabelText('Contraseña'), 'password-123')
     await userEvent.click(screen.getByRole('button', { name: 'Iniciar Sesión' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Credenciales incorrectas')

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { VetHistoryPage } from './VetHistoryPage'
 
@@ -66,17 +66,13 @@ describe('VetHistoryPage', () => {
         render(<VetHistoryPage />)
         await user.selectOptions(await screen.findByLabelText(/^Mascota/), '7')
         await user.selectOptions(screen.getByLabelText(/^Tipo de atención/), 'Consulta')
-        fireEvent.change(screen.getByLabelText(/^Fecha/), {
-            target: { value: '2026-10-25' },
-        })
-        await user.type(screen.getByLabelText('Diagnóstico'), 'Control anual')
+        await user.type(screen.getByLabelText(/^Diagnóstico/), 'Control anual')
         await user.click(screen.getByRole('button', { name: 'Guardar en historial' }))
 
         await waitFor(() => {
             expect(createVetHistory).toHaveBeenCalledWith({
                 petId: 7,
                 type: 'Consulta',
-                date: '2026-10-25',
                 diagnosis: 'Control anual',
                 treatment: '',
             })
@@ -97,12 +93,23 @@ describe('VetHistoryPage', () => {
         render(<VetHistoryPage />)
         await user.selectOptions(await screen.findByLabelText(/^Mascota/), '7')
         await user.selectOptions(screen.getByLabelText(/^Tipo de atención/), 'Consulta')
-        fireEvent.change(screen.getByLabelText(/^Fecha/), {
-            target: { value: '2026-10-25' },
-        })
+        await user.type(screen.getByLabelText(/^Diagnóstico/), 'Revisión')
         await user.click(screen.getByRole('button', { name: 'Guardar en historial' }))
 
         expect(await screen.findByRole('alert')).toHaveTextContent('Ese horario ya está ocupado.')
         expect(getVetHistory).toHaveBeenCalledTimes(1)
+        expect(screen.getByText('Historial de atenciones')).toBeInTheDocument()
+        expect(screen.getByText('No hay registros.')).toBeInTheDocument()
+    })
+
+    it('exige diagnóstico antes de enviar la atención', async () => {
+        const user = userEvent.setup()
+        render(<VetHistoryPage />)
+        await user.selectOptions(await screen.findByLabelText(/^Mascota/), '7')
+        await user.selectOptions(screen.getByLabelText(/^Tipo de atención/), 'Consulta')
+        await user.click(screen.getByRole('button', { name: 'Guardar en historial' }))
+
+        expect(await screen.findByText('El diagnóstico es obligatorio')).toBeInTheDocument()
+        expect(createVetHistory).not.toHaveBeenCalled()
     })
 })

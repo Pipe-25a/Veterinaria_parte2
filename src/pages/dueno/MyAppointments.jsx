@@ -9,13 +9,9 @@ import {
     getMyAppointments,
     cancelAppointment,
     rescheduleAppointment,
+    getFriendlyAppointmentError,
 } from '../../services/appointmentService'
 import { getMyPets } from '../../services/petService'
-
-const friendlyError = (result) =>
-    result.status === 409
-        ? 'Ese horario ya está ocupado. Elige otro horario.'
-        : result.error
 
 export function MyAppointments() {
     usePageTitle('Mis Citas')
@@ -92,10 +88,9 @@ export function MyAppointments() {
         if (appToCancel) {
             const result = await cancelAppointment(appToCancel)
             if (!result.ok) {
-                setError(friendlyError(result))
+                setError(getFriendlyAppointmentError(result))
             } else {
                 setError('')
-                setLoading(true)
                 refresh()
             }
         }
@@ -111,12 +106,10 @@ export function MyAppointments() {
     const handleRescheduleConfirm = async (id, newDate, newTime) => {
         const result = await rescheduleAppointment(id, newDate, newTime)
         if (!result.ok) {
-            setError(friendlyError(result))
-            return result
+            return { ...result, error: getFriendlyAppointmentError(result) }
         }
         setShowReschedule(false)
         setError('')
-        setLoading(true)
         refresh()
         return result
     }
@@ -165,6 +158,7 @@ export function MyAppointments() {
             </Table>
 
             <RescheduleModal
+                key={`${selectedApp?.id ?? 'none'}-${showReschedule}`}
                 show={showReschedule}
                 onHide={() => setShowReschedule(false)}
                 onConfirm={handleRescheduleConfirm}

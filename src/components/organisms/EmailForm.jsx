@@ -13,6 +13,8 @@ export function EmailForm(props) {
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '', ...initialValues })
   const [errors, setErrors] = useState({})
   const [sent, setSent] = useState(false)
+  const [successMessage, setSuccessMessage] = useState('')
+  const [mailto, setMailto] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   const handleChange = (event) => {
@@ -20,6 +22,7 @@ export function EmailForm(props) {
     setForm((prev) => ({ ...prev, [name]: value }))
     setErrors((prev) => ({ ...prev, [name]: undefined, form: undefined }))
     setSent(false)
+    setMailto('')
   }
 
   const handleSubmit = async (event) => {
@@ -30,10 +33,13 @@ export function EmailForm(props) {
       if (result.ok) {
         setErrors({})
         setSent(true)
-        setForm((prev) => ({ ...prev, subject: '', message: '' }))
+        setSuccessMessage(result.message ?? 'Tu mensaje fue enviado. Te responderemos lo antes posible.')
+        setMailto(result.mailto ?? '')
+        if (!result.mailto) setForm((prev) => ({ ...prev, subject: '', message: '' }))
       } else {
         setErrors(result.errors ?? (result.error ? { form: result.error } : {}))
         setSent(false)
+        setMailto('')
       }
     } finally {
       setSubmitting(false)
@@ -48,7 +54,13 @@ export function EmailForm(props) {
         </Heading>
         {sent && (
           <div className="alert alert-success" role="alert">
-            Abrimos tu programa de correo. Revisa el mensaje y presiona enviar.
+            {successMessage}
+            {mailto && (
+              <>
+                {' '}
+                <a href={mailto}>Abrir aplicación de correo</a>
+              </>
+            )}
           </div>
         )}
         {errors.form && (

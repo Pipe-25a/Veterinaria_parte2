@@ -1,10 +1,22 @@
 import { useState } from 'react'
 import { PageHeader } from '../components/molecules/PageHeader'
 import { AppointmentForm } from '../components/organisms/AppointmentForm'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/useAuth'
 import { bookAppointment } from '../services/appointmentService'
-import { getMyPets, addPet } from '../services/petService'
+import { getMyPets } from '../services/petService'
 import { usePageTitle } from '../hooks/usePageTitle'
+
+const normalizeSpecies = (species) => {
+    const value = String(species ?? '').trim().toLowerCase()
+    return ({
+        perro: 'dog',
+        gato: 'cat',
+        conejo: 'rabbit',
+        ave: 'bird',
+        tortuga: 'turtle',
+        otros: 'others',
+    })[value] ?? value
+}
 
 export function AppointmentPage() {
     usePageTitle('Agendar cita')
@@ -27,26 +39,26 @@ export function AppointmentPage() {
             }
 
             const petName = data.petName.trim()
-            let pet = petsResult.pets.find(
-                (p) => (p.name ?? '').toLowerCase() === petName.toLowerCase()
+            const namedPets = petsResult.pets.filter(
+                (pet) => (pet.name ?? '').trim().toLocaleLowerCase() === petName.toLocaleLowerCase(),
+            )
+            const matchingPets = namedPets.filter(
+                (pet) => normalizeSpecies(pet.species) === normalizeSpecies(data.species),
             )
 
-            // Si la mascota no existe, la creamos automáticamente
-            if (!pet) {
-                const created = await addPet({
-                    name: petName,
-                    species: data.species,
-                    breed: '',
-                    age: 0,
-                })
-
-                if (!created.ok) {
-                    setError(created.error || 'No se pudo registrar la mascota')
-                    return { ok: false }
-                }
-
-                pet = created.pet
+            if (matchingPets.length === 0) {
+                setError(
+                    namedPets.length
+                        ? 'La especie no coincide con la mascota registrada.'
+                        : 'No encontramos esa mascota. Regístrala primero en Mis Mascotas.',
+                )
+                return { ok: false }
             }
+            if (matchingPets.length > 1) {
+                setError('Hay varias mascotas con ese nombre y especie. Renombra una en Mis Mascotas antes de agendar.')
+                return { ok: false }
+            }
+            const [pet] = matchingPets
 
             // El dueño sale del token en el backend, no se envía
             const result = await bookAppointment({

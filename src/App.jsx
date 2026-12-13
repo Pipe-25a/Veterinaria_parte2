@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
-import './App.css'
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
-import { useAuth } from './context/AuthContext'
+import { useAuth } from './context/useAuth'
 import { ROLE_HOME } from './data/roles'
 import { HomePage } from './pages/HomePage'
 import { BlogPage } from './pages/BlogPage'

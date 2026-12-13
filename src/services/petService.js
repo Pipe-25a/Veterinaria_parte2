@@ -7,10 +7,10 @@ export const normalizePet = (raw) => {
   return {
     id: raw.id ?? raw.idPet,
     ownerId: raw.ownerId ?? raw.owner?.idUser ?? null,
-    name: raw.name ?? raw.nombre ?? '',
-    species: raw.species ?? raw.especie ?? '',
-    breed: raw.breed ?? raw.raza ?? '',
-    age: raw.age ?? raw.edad ?? 0,
+    name: raw.name ?? '',
+    species: raw.species ?? '',
+    breed: raw.breed ?? '',
+    age: raw.age ?? 0,
   }
 }
 
@@ -42,7 +42,7 @@ const toPetRequest = ({ name, species, breed = '', age = 0 } = {}) => {
 }
 
 // TODO(backend): PetController debe asignar owner desde el JWT y filtrar GET/PUT/DELETE por dueño.
-export const getMyPets = async () => {
+const getPetsForCurrentUser = async () => {
   try {
     const { data } = await api.get('/pets')
     return { ok: true, pets: data.map(normalizePet) }
@@ -51,11 +51,14 @@ export const getMyPets = async () => {
   }
 }
 
+export const getMyPets = getPetsForCurrentUser
+export const getPets = getPetsForCurrentUser
+
 export const getPetById = async (id) => {
   try {
     const { data } = await api.get(`/pets/${id}`)
     const pet = normalizePet(data)
-    return { ok: true, pet, mascota: pet }
+    return { ok: true, pet }
   } catch (error) {
     return fail(error)
   }
@@ -69,7 +72,7 @@ export const addPet = async (pet) => {
     // El dueño no se envía en el body.
     const { data } = await api.post('/pets', request.data)
     const createdPet = normalizePet(data)
-    return { ok: true, pet: createdPet, mascota: createdPet }
+    return { ok: true, pet: createdPet }
   } catch (error) {
     return fail(error)
   }
@@ -84,7 +87,7 @@ export const updatePet = async (id, pet) => {
     // El dueño no se envía en el body.
     const { data } = await api.put(`/pets/${id}`, request.data)
     const updatedPet = normalizePet(data)
-    return { ok: true, pet: updatedPet, mascota: updatedPet }
+    return { ok: true, pet: updatedPet }
   } catch (error) {
     return fail(error)
   }

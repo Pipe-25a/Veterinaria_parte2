@@ -14,9 +14,15 @@ const SPECIES = [
     { value: 'Otros', label: 'Otros' },
 ]
 
+const getTodayDate = () => {
+    const today = new Date()
+    today.setMinutes(today.getMinutes() - today.getTimezoneOffset())
+    return today.toISOString().slice(0, 10)
+}
+
 export function AppointmentForm(props) {
     const [petName, setPetName] = useState('')
-    const [species, setSpecies] = useState('')      // ← NUEVO
+    const [species, setSpecies] = useState('')
     const [date, setDate] = useState('')
     const [time, setTime] = useState('')
     const [services, setServices] = useState([])
@@ -26,8 +32,10 @@ export function AppointmentForm(props) {
     const [errors, setErrors] = useState({})
 
     useEffect(() => {
+        let active = true
         const loadServices = async () => {
             const result = await getServices()
+            if (!active) return
             if (!result.ok) {
                 setServicesError(result.error)
                 setServicesLoading(false)
@@ -38,6 +46,9 @@ export function AppointmentForm(props) {
         }
 
         loadServices()
+        return () => {
+            active = false
+        }
     }, [])
 
     const handleSubmit = async (e) => {
@@ -99,7 +110,6 @@ export function AppointmentForm(props) {
                 error={errors.petName}
             />
 
-            {/* NUEVO: especie, para poder crear la mascota si no existe */}
             <div className="mb-3">
                 <label htmlFor="species" className="form-label">
                     Especie <span className="text-danger ms-1">*</span>
@@ -128,6 +138,7 @@ export function AppointmentForm(props) {
                 id="date"
                 label="Fecha de la cita"
                 type="date"
+                min={getTodayDate()}
                 value={date}
                 onChange={(e) => {
                     setDate(e.target.value)

@@ -6,6 +6,8 @@ const SPECIES = {
   cat: 'Gato',
   rabbit: 'Conejo',
   bird: 'Ave',
+  turtle: 'Tortuga',
+  others: 'Otros',
 }
 
 export function SpeciesBadge(props) {

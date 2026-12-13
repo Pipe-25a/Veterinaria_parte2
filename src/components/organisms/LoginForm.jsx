@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FormField } from '../molecules/FormField'
 import { Button } from '../atoms/Button'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 import { validationLogin } from '../../utils/validationLogin'
 
 export function LoginForm() {
     const { login, loading } = useAuth()
     const navigate = useNavigate()
-    const [email, setEmail] = useState('')
+    const [identifier, setIdentifier] = useState('')
     const [password, setPassword] = useState('')
     const [errors, setErrors] = useState({})
     const [apiError, setApiError] = useState('')
@@ -16,12 +16,11 @@ export function LoginForm() {
     const handleSubmit = async (e) => {
         e.preventDefault()
         setApiError('')
-        const { errors: newErrors, isValid } = validationLogin({ email, password })
+        const { errors: newErrors, isValid } = validationLogin({ identifier, password })
         setErrors(newErrors)
         if (!isValid) return
 
-        // Ya no es `const logged = login(...)`, ahora es await
-        const result = await login({ email, password })
+        const result = await login({ identifier, password })
         if (!result.ok) {
             setApiError(result.error)
             return
@@ -33,16 +32,16 @@ export function LoginForm() {
         <form onSubmit={handleSubmit} noValidate>
             {apiError && <div className="alert alert-danger mb-3" role="alert">{apiError}</div>}
             <FormField
-                id="email"
-                label="Correo electrónico"
-                type="email"
-                placeholder="ejemplo@correo.com"
-                value={email}
+                id="identifier"
+                label="Usuario o correo electrónico"
+                type="text"
+                placeholder="usuario o correo@dominio.com"
+                value={identifier}
                 onChange={(e) => {
-                    setEmail(e.target.value)
-                    if (errors.email) setErrors((p) => ({ ...p, email: '' }))
+                    setIdentifier(e.target.value)
+                    if (errors.identifier) setErrors((p) => ({ ...p, identifier: '' }))
                 }}
-                error={errors.email}
+                error={errors.identifier}
             />
             <FormField
                 id="password"

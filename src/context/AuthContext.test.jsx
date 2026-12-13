@@ -22,7 +22,8 @@ vi.mock('../services/api', async (importOriginal) => {
     }
 })
 
-import { AuthProvider, useAuth } from './AuthContext'
+import { AuthProvider } from './AuthContext'
+import { useAuth } from './useAuth'
 
 function SessionProbe() {
     const { user, loading, login, register, logout } = useAuth()

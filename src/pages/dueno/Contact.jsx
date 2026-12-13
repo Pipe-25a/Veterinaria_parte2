@@ -1,5 +1,5 @@
 // Contacto del dueño: aporta los datos y el envío del correo; el layout lo pone el template.
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { sendMessage } from '../../services/messageService'
 import contactItems from '../../data/contact.json'

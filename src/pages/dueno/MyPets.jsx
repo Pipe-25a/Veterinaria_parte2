@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { CatalogTemplate } from '../../components/templates/CatalogTemplate'
 import { CrudSection } from '../../components/organisms/CrudSection'

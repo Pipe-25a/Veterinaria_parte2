@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   sendMessage: vi.fn(),
 }))
 
-vi.mock('../../context/AuthContext', () => ({
+vi.mock('../../context/useAuth', () => ({
   useAuth: () => ({ user: { name: 'Ana', email: 'ana@example.com' } }),
 }))
 
@@ -55,7 +55,7 @@ describe('Contact', () => {
     })
   })
 
-  it('muestra estado de envío y error cuando el backend no tiene endpoint de contacto', async () => {
+  it('muestra el enlace para abrir el correo después de preparar el mensaje', async () => {
     let resolveMessage
     mocks.sendMessage.mockReturnValueOnce(new Promise((resolve) => {
       resolveMessage = resolve
@@ -67,14 +67,16 @@ describe('Contact', () => {
 
     expect(screen.getByRole('button', { name: 'Enviando...' })).toBeDisabled()
     resolveMessage({
-      ok: false,
-      error: 'El envío de mensajes aún no está disponible en el backend.',
-      errors: { form: 'El envío de mensajes aún no está disponible en el backend.' },
+      ok: true,
+      mailto: 'mailto:contacto@example.com?subject=Consulta',
+      message: 'Preparamos el correo. Ábrelo en tu aplicación para enviarlo.',
     })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'El envío de mensajes aún no está disponible en el backend.'
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Preparamos el correo.')
+    expect(screen.getByRole('link', { name: 'Abrir aplicación de correo' })).toHaveAttribute(
+      'href',
+      'mailto:contacto@example.com?subject=Consulta',
     )
-    expect(screen.queryByText('Tu mensaje fue enviado. Te responderemos lo antes posible.')).not.toBeInTheDocument()
   })
 })
