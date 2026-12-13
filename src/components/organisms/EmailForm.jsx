@@ -42,7 +42,7 @@ export function EmailForm(props) {
         </Heading>
         {sent && (
           <div className="alert alert-success" role="alert">
-            Tu mensaje fue enviado. Te responderemos lo antes posible.
+            Abrimos tu programa de correo. Revisa el mensaje y presiona enviar.
           </div>
         )}
         {errors.form && (

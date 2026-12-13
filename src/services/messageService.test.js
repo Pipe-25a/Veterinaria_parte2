@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sendMessage } from './messageService'
 
 describe('sendMessage', () => {
-  it('does not report success until contact delivery is configured', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('abre el correo del usuario con el mensaje preparado', () => {
+    const location = { href: '' }
+    vi.stubGlobal('window', { location })
+
     const result = sendMessage({
       name: 'Ana Pérez',
       email: 'ana@example.com',
@@ -10,9 +15,7 @@ describe('sendMessage', () => {
       message: 'Quisiera consultar por mi mascota.',
     })
 
-    expect(result).toEqual({
-      ok: false,
-      errors: { form: 'El envío de mensajes aún no está disponible.' },
-    })
+    expect(result).toEqual({ ok: true })
+    expect(location.href).toContain('mailto:contacto@veterinariasanmarcos.cl?subject=Consulta')
   })
 })

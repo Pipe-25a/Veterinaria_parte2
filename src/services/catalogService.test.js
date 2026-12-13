@@ -37,7 +37,8 @@ describe('catalogService', () => {
                 data: [{
                     id: 1,
                     name: 'Consulta',
-                    category: { id: 3, name: 'Consultas' },
+                    categoryId: '3',
+                    categoryName: 'Consultas',
                     price: 15000,
                     featured: true,
                 }],
@@ -72,7 +73,7 @@ describe('catalogService', () => {
 
         const result = await getMedications()
 
-        expect(api.get).toHaveBeenCalledWith('/medications')
+        expect(api.get).toHaveBeenCalledWith('/medicines')
         expect(result).toEqual({
             ok: true,
             medications: [{

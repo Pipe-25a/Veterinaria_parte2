@@ -33,7 +33,7 @@ beforeEach(() => {
 describe('appointmentService', () => {
   it('lista las citas y normaliza el estado', async () => {
     api.get.mockResolvedValue({
-      data: [{ id: 1, petId: 1, fecha: '2026-12-20', hora: '10:00', estado: 'PENDIENTE' }],
+      data: [{ idAppointment: 1, petId: 1, scheduledAt: '2026-12-20T10:00:00', statusName: 'PENDIENTE' }],
     })
     const result = await getMyAppointments()
     expect(api.get).toHaveBeenCalledWith('/appointments')
@@ -43,7 +43,7 @@ describe('appointmentService', () => {
   })
 
   it('agenda una cita y no envía el dueño', async () => {
-    api.post.mockResolvedValue({ data: { id: 5, code: 'CIT-005', ...form } })
+    api.post.mockResolvedValue({ data: { idAppointment: 5, receiptCode: 'CIT-005' } })
     const result = await bookAppointment(form)
     const body = api.post.mock.calls[0][1]
     expect(api.post.mock.calls[0][0]).toBe('/appointments')
@@ -76,19 +76,19 @@ describe('appointmentService', () => {
   })
 
   it('confirma y cancela con PATCH', async () => {
-    api.patch.mockResolvedValue({ data: { id: 1, estado: 'CONFIRMADA' } })
+    api.patch.mockResolvedValue({ data: { id: 1, statusName: 'CONFIRMADA' } })
     const confirmed = await confirmAppointment(1)
     expect(api.patch).toHaveBeenCalledWith('/appointments/1/confirm', undefined)
     expect(confirmed.appointment.status).toBe(APPOINTMENT_STATUS.CONFIRMED)
 
-    api.patch.mockResolvedValue({ data: { id: 1, estado: 'CANCELADA' } })
+    api.patch.mockResolvedValue({ data: { id: 1, statusName: 'CANCELADA' } })
     const cancelled = await cancelAppointment(1)
     expect(api.patch).toHaveBeenCalledWith('/appointments/1/cancel', undefined)
     expect(cancelled.appointment.status).toBe(APPOINTMENT_STATUS.CANCELLED)
   })
 
   it('reagenda con nueva fecha y hora', async () => {
-    api.patch.mockResolvedValue({ data: { id: 1, estado: 'REAGENDADA' } })
+    api.patch.mockResolvedValue({ data: { id: 1, statusName: 'REAGENDADA' } })
     const result = await rescheduleAppointment(1, '2026-12-22', '11:00')
     expect(api.patch).toHaveBeenCalledWith('/appointments/1/reschedule', {
       scheduledAt: '2026-12-22T11:00:00',

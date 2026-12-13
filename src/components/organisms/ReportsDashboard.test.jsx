@@ -12,7 +12,7 @@ vi.mock('../../services/reportService', () => reportMocks)
 
 const reports = {
   period: { ok: true, rows: [{ id: 1, period: 'Diciembre 2026', count: 4 }] },
-  status: { ok: true, rows: [{ id: 1, status: 'confirmed', count: 3 }] },
+  status: { ok: true, rows: [{ id: 1, status: 'CONFIRMADA', count: 3 }] },
   patients: { ok: true, rows: [{ id: 1, name: 'Luna', species: 'dog', date: '2026-12-01' }] },
 }
 
@@ -56,14 +56,14 @@ describe('ReportsDashboard', () => {
       target: { value: '2026-12-31' },
     })
     fireEvent.change(screen.getByLabelText('Estado'), {
-      target: { value: 'confirmed' },
+      target: { value: 'CONFIRMADA' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }))
 
     const filters = {
       startDate: '2026-12-01',
       endDate: '2026-12-31',
-      status: 'confirmed',
+      status: 'CONFIRMADA',
     }
     await waitFor(() => {
       expect(reportMocks.getAttentionsByPeriod).toHaveBeenLastCalledWith(filters)

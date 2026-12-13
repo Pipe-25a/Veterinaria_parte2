@@ -16,20 +16,21 @@ export const normalizeService = (raw) => {
     description: raw.description ?? '',
     categoryId: raw.categoryId ?? '',
     //    categoryName: raw.categoryName ?? raw.category?.name ?? raw.category ?? '',
-    categoryName: raw.categoryName ?? 'Sin categoria',
+    categoryName: raw.categoryName ?? '',
+    available: raw.available ?? true,
     price: raw.price ?? 0,
     featured: featured === true || featured === 'true',
   }
 }
 
 export const normalizeServiceCategory = (raw) => ({
-  id: raw.id,
+  id: raw.idServiceCategory ?? raw.id,
   name: raw.name ?? '',
   description: raw.description ?? '',
 })
 
 export const normalizeMedication = (raw) => ({
-  id: raw.id,
+  id: raw.idMedicine ?? raw.id,
   name: raw.name ?? '',
   category: raw.category ?? '',
   presentation: raw.presentation ?? '',
@@ -39,9 +40,10 @@ export const normalizeMedication = (raw) => ({
 const toServiceRequest = ({ name, description, categoryId, price, featured }) => ({
   name: name.trim(),
   description: description?.trim() ?? '',
-  categoryId: categoryId === '' ? null : Number(categoryId),
+  categoryId: categoryId || null,
   price: Number(price),
   featured: featured === true || featured === 'true',
+  available: true,
 })
 
 const toCategoryRequest = ({ name, description }) => ({

@@ -21,7 +21,7 @@ const normalizeReportData = (data, reportType) => {
     return { ok: true, rows: [...totals].map(([period, count]) => ({ id: period, period, count })) }
   }
   if (reportType === 'status') {
-    return { ok: true, rows: data.map((item, index) => ({ id: item.id ?? index, status: item.status ?? '', count: Number(item.count ?? 0) })) }
+    return { ok: true, rows: data.map((item, index) => ({ id: item.id ?? item.status ?? index, status: item.status ?? '', count: Number(item.count ?? 0) })) }
   }
   return { ok: true, rows: data.map((item, index) => ({ id: item.idPet ?? item.id ?? index, name: item.name ?? '', date: item.firstAppointmentAt?.split('T')[0] ?? item.createdAt ?? '', species: item.species ?? '' })) }
 }

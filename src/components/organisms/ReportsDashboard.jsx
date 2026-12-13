@@ -50,7 +50,9 @@ export function ReportsDashboard({ title, subtitle }) {
             ok: true,
             reports: {
                 period: periodResult.rows,
-                status: statusResult.rows,
+                // El backend no filtra por estado: se filtra aquí la tabla por estado
+                status: statusResult.rows.filter((row) => !activeFilters.status
+                    || String(row.status).toUpperCase() === activeFilters.status),
                 patients: patientsResult.rows,
             },
         }
@@ -123,10 +125,10 @@ export function ReportsDashboard({ title, subtitle }) {
                             onChange={handleFilterChange}
                         >
                             <option value="">Todos los estados</option>
-                            <option value="pending">Pendiente</option>
-                            <option value="confirmed">Confirmada</option>
-                            <option value="rescheduled">Reagendada</option>
-                            <option value="cancelled">Cancelada</option>
+                            <option value="PENDIENTE">Pendiente</option>
+                            <option value="CONFIRMADA">Confirmada</option>
+                            <option value="REAGENDADA">Reagendada</option>
+                            <option value="CANCELADA">Cancelada</option>
                         </select>
                     </div>
                     <div className="col-md-3">

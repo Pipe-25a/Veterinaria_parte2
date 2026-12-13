@@ -5,9 +5,10 @@ import { HomeTemplate } from '../components/templates/HomeTemplate'
 import { HeroSection } from '../components/organisms/HeroSection'
 import { ServiceCard } from '../components/organisms/ServiceCard'
 import { Footer } from '../components/organisms/Footer'
+import { ClinicMap } from '../components/organisms/ClinicMap'
 import contactData from '../data/contact.json'
 import { getServices } from '../services/catalogService'
-import { getContactItems } from '../data/clinicLocation'
+import { CLINIC_ADDRESS, getContactItems } from '../data/clinicLocation'
 
 export function HomePage(props) {
   const serviceOverride = props.services ?? props.servicios
@@ -78,6 +79,9 @@ export function HomePage(props) {
             </>
           }
         />
+      </div>
+      <div className="container pb-4">
+        <ClinicMap address={CLINIC_ADDRESS} />
       </div>
       <Footer id="contacto" title="Información de contacto" items={contact} />
     </MainLayout>

@@ -15,6 +15,8 @@ export const sendMessage = (form) => {
   const errors = validateMessage(form)
   if (Object.keys(errors).length > 0) return { ok: false, errors }
 
-  // TODO(endpoint): conectar cuando se defina el servicio de contacto.
-  return { ok: false, errors: { form: 'El envío de mensajes aún no está disponible.' } }
+  // Abre el programa de correo del usuario con el mensaje listo para enviar.
+  const body = `${form.message}\n\n${form.name} (${form.email})`
+  window.location.href = `mailto:contacto@veterinariasanmarcos.cl?subject=${encodeURIComponent(form.subject)}&body=${encodeURIComponent(body)}`
+  return { ok: true }
 }
