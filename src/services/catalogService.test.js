@@ -35,6 +35,37 @@ beforeEach(() => {
 })
 
 describe('catalogService', () => {
+    it('normaliza los identificadores y el precio nulo del contrato REST de servicios', async () => {
+        api.get
+            .mockResolvedValueOnce({
+                data: [{
+                    idService: 'service-uuid',
+                    name: 'Consulta general',
+                    description: 'Especie: Perro / Gato · Duración: 30 min',
+                    categoryId: 'category-uuid',
+                    price: null,
+                }],
+            })
+            .mockResolvedValueOnce({
+                data: [{ idServiceCategory: 'category-uuid', name: 'Consultas' }],
+            })
+
+        const services = await getServices()
+        const categories = await getServiceCategories()
+
+        expect(services.services[0]).toMatchObject({
+            id: 'service-uuid',
+            name: 'Consulta general',
+            description: 'Especie: Perro / Gato · Duración: 30 min',
+            categoryId: 'category-uuid',
+            price: null,
+        })
+        expect(categories.categories[0]).toMatchObject({
+            id: 'category-uuid',
+            name: 'Consultas',
+        })
+    })
+
     it('obtiene y normaliza servicios y categorías', async () => {
         api.get
             .mockResolvedValueOnce({

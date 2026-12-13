@@ -1,14 +1,34 @@
 import { Text } from '../atoms/Text'
 import { Table } from '../atoms/Tables'
 
+const formatPrice = new Intl.NumberFormat('es-CL', {
+  style: 'currency',
+  currency: 'CLP',
+})
+
 export function ServiceCard(props) {
   const columns = [
-    { key: 'category', header: 'Categoría', render: (_, row) => row.categoryName ?? row.category },
-    { key: 'service', header: 'Servicio', render: (_, row) => row.name ?? row.service },
+    {
+      key: 'category',
+      header: 'Categoría',
+      render: (_, row) => row.categoryName ?? row.category ?? 'Sin categoría',
+    },
+    {
+      key: 'service',
+      header: 'Servicio',
+      render: (_, row) => (
+        <>
+          <span>{row.name ?? row.service}</span>
+          {row.description && (
+            <small className="d-block text-muted">{row.description}</small>
+          )}
+        </>
+      ),
+    },
     {
       key: 'price',
       header: 'Precio desde',
-      render: (value) => typeof value === 'number' ? `$${value.toLocaleString('es-CL')}` : value
+      render: (value) => value === null ? 'Consultar' : formatPrice.format(value),
     }
   ]
 

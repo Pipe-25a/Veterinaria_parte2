@@ -24,7 +24,7 @@ export const normalizeService = (raw) => {
 }
 
 export const normalizeServiceCategory = (raw) => ({
-  id: raw.idServiceCategory ?? raw.id,
+  id: raw.id ?? raw.idServiceCategory,
   name: raw.name ?? '',
   description: raw.description ?? '',
 })

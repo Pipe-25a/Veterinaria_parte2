@@ -7,7 +7,7 @@ import { ServiceCard } from '../components/organisms/ServiceCard'
 import { Footer } from '../components/organisms/Footer'
 import { ClinicMap } from '../components/organisms/ClinicMap'
 import contactData from '../data/contact.json'
-import { getServices } from '../services/catalogService'
+import { getServices, getServiceCategories } from '../services/catalogService'
 import { CLINIC_ADDRESS, getContactItems } from '../data/clinicLocation'
 
 export function HomePage(props) {
@@ -23,15 +23,29 @@ export function HomePage(props) {
 
     let active = true
     const loadServices = async () => {
-      const result = await getServices()
+      const [result, categoryResult] = await Promise.all([
+        getServices(),
+        getServiceCategories(),
+      ])
       if (!active) return
-      setServicesError('')
-      if (!result.ok) {
-        setServicesError(result.error)
+      if (!result.ok || !categoryResult.ok) {
+        setServicesError(result.ok ? categoryResult.error : result.error)
         setServicesLoading(false)
         return
       }
-      setApiServices(result.services)
+      const categoryNameById = new Map(
+        categoryResult.categories.map((category) => [String(category.id), category.name]),
+      )
+      const servicesWithCategory = result.services.map((service) => ({
+        ...service,
+        categoryName: categoryNameById.get(String(service.categoryId)) || 'Sin categoría',
+      }))
+      servicesWithCategory.sort((a, b) =>
+        a.categoryName.localeCompare(b.categoryName, 'es')
+        || a.name.localeCompare(b.name, 'es'),
+      )
+      setServicesError('')
+      setApiServices(servicesWithCategory)
       setServicesLoading(false)
     }
 
@@ -69,9 +83,7 @@ export function HomePage(props) {
                 servicios={
                   serviceOverride
                     ? services
-                    : (services.filter((service) => service.featured).length > 0
-                      ? services.filter((service) => service.featured)
-                      : services) // Si no hay destacados, muestra todos
+                    : services
                 }
                 loading={catalogLoading}
                 error={catalogError}
