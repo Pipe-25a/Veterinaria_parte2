@@ -12,7 +12,7 @@ Aplicación web para la gestión de la Veterinaria San Marcos. Este repositorio 
 | --- | --- | --- |
 | Felipe Droguett | fel.droguett@duocuc.cl | Felipe-Droguett-Q, Ubuntu |
 | Felipe Perez | fb.perez@duocuc.cl | Pipe-25a |
-| Benjamin Venegas | ben.venegasc@duocuc.cl | — |
+| Benjamin Venegas | ben.venegasc@duocuc.cl | Benja-patano |
 
 ## Caso
 
