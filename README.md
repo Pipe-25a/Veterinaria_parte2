@@ -89,6 +89,7 @@ npm run build
 - **Carpeta Drive:** [Abrir](https://drive.google.com/drive/folders/1bQMZCoULri2liXQnUvDPBbBA5K7PP70d?usp=drive_link)
 - **Documento ERS:** [Abrir](https://docs.google.com/document/d/1jY-UkDmuShczW3CXWV9QWIMYjBf1RxH-/edit?usp=drive_link&ouid=116638462606022953048&rtpof=true&sd=true)
 
+
 ## Video de presentación
 
-_Pendiente: agregar el enlace al video._
+- **Video de presentación EFT:** https://drive.google.com/file/d/1-Qa5AY_QgnN5aUkpGSav1gNSWpuAp6yj/view?usp=sharing
